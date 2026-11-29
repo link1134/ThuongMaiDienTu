@@ -22,33 +22,29 @@
 
 <body class="site-body">
 <jsp:include page="/common/header.jsp"/>
+<div id="cart-toast" class="cart-toast">
+    <span class="material-symbols-outlined">check_circle</span>
+    <span id="cart-toast-message"></span>
+</div>
 <main class="main-page-container">
     <!-- Breadcrumb & Tiện ích đầu trang (Đúng chuẩn breadcrumb thông tin cá nhân) -->
-    <div class="breadcrumb-bar-row">
-        <nav class="breadcrumb-nav"><a href="#">Trang chủ</a> <span class="bc-sep">/</span> <a href="#">Danh mục
-            Manga</a> <span class="bc-sep">/</span> <a href="#">Shonen</a> <span class="bc-sep">/</span> <a
-                href="#">One Piece</a> <span class="bc-sep">/</span> <span class="bc-current">One Piece – Tập 1 (Bản
-                    in đầu 2003)</span></nav>
-        <div class="detail-top-actions">
-            <button class="btn-save-shelf ${isFavorite ? 'active' : ''}"
-                    type="button"
-                    id="detailFavoriteButton"
-                    data-listing-id="${product.productId}"
-                    aria-label="Yêu thích sản phẩm"
-                    aria-pressed="${isFavorite}"
-                    title="Yêu thích">
+<%--    <div class="breadcrumb-bar-row">--%>
+<%--        <div class="detail-top-actions">--%>
+<%--            <button class="btn-save-shelf ${isFavorite ? 'active' : ''}"--%>
+<%--                    type="button"--%>
+<%--                    id="detailFavoriteButton"--%>
+<%--                    data-listing-id="${product.productId}"--%>
+<%--                    aria-label="Yêu thích sản phẩm"--%>
+<%--                    aria-pressed="${isFavorite}"--%>
+<%--                    title="Yêu thích">--%>
 
-                <span class="material-symbols-outlined">
-                    ${isFavorite ? 'favorite' : 'favorite_border'}
-                </span>
-            </button>
-            <button class="btn-icon-action" type="button" title="Chia sẻ bài đăng"> <span
-                    class="material-symbols-outlined">share</span></button>
-            <button class="btn-icon-action"
-                    type="button" title="Báo cáo tin đăng"><span class="material-symbols-outlined">flag</span>
-            </button>
-        </div>
-    </div> <!-- BỐ CỤC CHI TIẾT SẢN PHẨM: 2 CỘT (SLAB TRƯNG BÀY & THÔNG TIN MUA BÁN) -->
+<%--                <span class="material-symbols-outlined">--%>
+<%--                    ${isFavorite ? 'favorite' : 'favorite_border'}--%>
+<%--                </span>--%>
+<%--            </button>--%>
+<%--            --%>
+<%--        </div>--%>
+<%--    </div> <!-- BỐ CỤC CHI TIẾT SẢN PHẨM: 2 CỘT (SLAB TRƯNG BÀY & THÔNG TIN MUA BÁN) -->--%>
     <div class="product-detail-layout">
         <!-- CỘT TRÁI: KHUNG TRƯNG BÀY SLAB ACRYLIC GRADE & HÌNH ẢNH CHI TIẾT -->
         <div class="slab-gallery-column">
@@ -113,7 +109,7 @@
                     </c:if>
                 </div>
             </div>
-            <form action="${pageContext.request.contextPath}/cart/add" method="POST" class="purchase-commerce-card">
+            <form action="${pageContext.request.contextPath}/cart/add" method="POST" class="purchase-commerce-card" id="cartAddForm">
                 <input type="hidden" name="listingId" value="${product.productId}"/>
                 <div class="price-listing-row">
                     <div class="quantity-section">
@@ -150,6 +146,18 @@
                     </button>
                     <button class="btn-cart-square" type="submit" title="Thêm vào giỏ hàng">
                         <span class="material-symbols-outlined">shopping_cart</span>
+                    </button>
+                    <button class="btn-save-shelf ${isFavorite ? 'active' : ''}"
+                            type="button"
+                            id="detailFavoriteButton"
+                            data-listing-id="${product.productId}"
+                            aria-label="Yêu thích sản phẩm"
+                            aria-pressed="${isFavorite}"
+                            title="Yêu thích">
+
+                <span class="material-symbols-outlined">
+                    ${isFavorite ? 'favorite' : 'favorite_border'}
+                </span>
                     </button>
                 </div>
             </form>
@@ -934,6 +942,82 @@
             }
         }
     });
+    // Xử lý thêm sản phẩm vào giỏ hàng bằng Fetch API
+    const cartAddForm = document.getElementById('cartAddForm');
+    const cartToast = document.getElementById('cart-toast');
+    const cartToastMessage = document.getElementById('cart-toast-message');
+
+    let toastTimeout;
+
+    function showCartToast(message, isSuccess) {
+
+        cartToastMessage.textContent = message;
+
+        cartToast.classList.toggle('error', !isSuccess);
+        cartToast.classList.add('show');
+
+        clearTimeout(toastTimeout);
+
+        toastTimeout = setTimeout(function () {
+            cartToast.classList.remove('show');
+        }, 3000);
+    }
+
+    if (cartAddForm) {
+        cartAddForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const submitButton = cartAddForm.querySelector('.btn-cart-square');
+
+            if (submitButton.disabled) return;
+
+            try {
+                // Khóa nút và hiển thị trạng thái đang xử lý
+                submitButton.disabled = true;
+                submitButton.classList.add('loading');
+
+                const response = await fetch(cartAddForm.action, {
+                    method: 'POST',
+                    body: new URLSearchParams(new FormData(cartAddForm))
+                });
+
+                const result = await response.json();
+
+                if (response.status === 401) {
+                    window.location.href = contextPath + '/login';
+                    return;
+                }
+
+                if (!response.ok || !result.success) {
+                    showCartToast(
+                        result.message || 'Không thể thêm sản phẩm vào giỏ hàng!',
+                        false
+                    );
+                    return;
+                }
+
+                // Cập nhật số lượng trên Header
+                const cartItemCount = document.getElementById('cart-item-count');
+
+                if (cartItemCount) {
+                    cartItemCount.textContent = result.cartItemCount;
+                    cartItemCount.style.display =
+                        result.cartItemCount > 0 ? 'flex' : 'none';
+                }
+
+                showCartToast(result.message, true);
+
+            } catch (error) {
+                console.error('Add to cart error:', error);
+                showCartToast('Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng!', false);
+
+            } finally {
+                // Mở khóa nút sau khi xử lý xong
+                submitButton.disabled = false;
+                submitButton.classList.remove('loading');
+            }
+        });
+    }
 </script>
 </body>
 </html>

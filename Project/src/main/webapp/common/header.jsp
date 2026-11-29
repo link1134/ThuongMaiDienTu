@@ -25,7 +25,21 @@
         box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
         overflow: hidden;
     }
-
+    .utility-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background-color: #2563eb;
+        color: #ffffff;
+        font-size: 9px;
+        font-weight: 700;
+        border-radius: 9999px;
+        width: 14px;
+        height: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
     .user-menu.open .user-menu-dropdown, .user-menu:hover .user-menu-dropdown {
         display: block;
     }
@@ -154,37 +168,37 @@
     }
 
 .header-favorite {
+    text-decoration: none;
     position: relative;
-    display: inline-flex;
+    padding: 6px;
+    border-radius: 9999px;
+    color: var(--color-text-slate-600);
+    cursor: pointer;
+    display: flex;
     align-items: center;
     justify-content: center;
-    color: inherit;
-    text-decoration: none;
+    transition: background-color 0.15s ease;
 }
 
 .header-favorite .material-symbols-outlined {
-    font-size: 25px;
+    font-size: 20px;
 }
 
 .favorite-count {
     position: absolute;
-    top: -8px;
-    right: -10px;
-
-    min-width: 17px;
-    height: 17px;
-    padding: 0 4px;
-
+    top: 0;
+    right: 0;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    border-radius: 9999px;
+    width: 14px;
+    height: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-
-    border-radius: 50%;
-    background: #ef4444;
-    color: white;
-
-    font-size: 10px;
-    font-weight: 600;
+}
 }
 
 </style>
@@ -246,11 +260,11 @@
 
                 <span class="material-symbols-outlined">shopping_cart</span>
 
-                <c:if test="${cartItemCount > 0}">
-        <span class="utility-badge">
-            <c:out value="${cartItemCount}"/>
-        </span>
-                </c:if>
+                <span class="utility-badge"
+                      id="cart-item-count"
+                      style="${cartItemCount <= 0 ? 'display: none;' : ''}">
+    <c:out value="${cartItemCount}"/>
+</span>
             </a>
             <div class="icon-utility-button" title="Thông báo"> <span
                     class="material-symbols-outlined">notifications</span> <span class="utility-badge">0</span>
