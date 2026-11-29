@@ -13,6 +13,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import com.mangaz.dao.FavoriteDAO;
 import com.mangaz.model.Listing;
+import com.mangaz.dao.WalletDAO;
+import com.mangaz.model.WalletTransaction;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -24,6 +26,7 @@ public class ThongTinCaNhanServlet extends HttpServlet {
     private final UserDAO userDAO = new UserDAO();
     private final OrderDAO orderDAO = new OrderDAO();
     private final FavoriteDAO favoriteDAO = new FavoriteDAO();
+    private final WalletDAO walletDAO = new WalletDAO();
     @Override
     protected void doGet(
             HttpServletRequest req,
@@ -45,6 +48,9 @@ public class ThongTinCaNhanServlet extends HttpServlet {
             }
 
             req.setAttribute("profile", user);
+            // Lấy số dư ví MangaZ Pay
+            req.setAttribute("walletBalance", walletDAO.getBalance(user.getId()));
+            req.setAttribute("walletTransactions", walletDAO.getTransactionsByUserId(user.getId()));
             // Lấy danh sách sản phẩm người dùng đã yêu thích
             List<Listing> favorites = favoriteDAO.getFavoritesByUserId(user.getId());
 
