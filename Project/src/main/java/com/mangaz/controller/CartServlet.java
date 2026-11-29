@@ -36,32 +36,101 @@ public class CartServlet extends HttpServlet {
         }
 
     }
+
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        HttpSession session = req.getSession();
-        User user = (User) session.getAttribute("user");
+
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+
         String path = req.getServletPath();
-        try {
-            if ("/cart/add".equals(path)) {
+
+        // Xử lý thêm vào giỏ hàng bằng Fetch API
+        if ("/cart/add".equals(path)) {
+
+            resp.setContentType("application/json");
+            resp.setCharacterEncoding("UTF-8");
+
+            HttpSession session = req.getSession(false);
+            User user = session != null
+                    ? (User) session.getAttribute("user")
+                    : null;
+
+            // Kiểm tra đăng nhập
+            if (user == null) {
+                resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                writeJson(resp, false, "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!");
+                return;
+            }
+
+            try {
                 int listingId = Integer.parseInt(req.getParameter("listingId"));
                 int quantity = Integer.parseInt(req.getParameter("quantity"));
+
+                if (listingId <= 0 || quantity <= 0) {
+                    resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    writeJson(resp, false, "Thông tin sản phẩm không hợp lệ!");
+                    return;
+                }
+
                 cartDAO.addToCart(user.getId(), listingId, quantity);
-                resp.sendRedirect(req.getContextPath() + "/cart");
+
+// Lấy số lượng sản phẩm mới trong giỏ hàng
+                int cartItemCount = cartDAO.getCartItemCount(user.getId());
+
+// Trả kết quả về JavaScript
+                resp.getWriter().write(
+                        "{\"success\":true," +
+                                "\"message\":\"Đã thêm sản phẩm vào giỏ hàng!\"," +
+                                "\"cartItemCount\":" + cartItemCount + "}"
+                );
+
+            } catch (NumberFormatException e) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                writeJson(resp, false, "Dữ liệu sản phẩm không hợp lệ!");
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                writeJson(resp, false, "Không thể thêm sản phẩm vào giỏ hàng!");
             }
-            else if ("/cart/update".equals(path)) {
+
+            return;
+        }
+
+        // Các chức năng cập nhật và xóa giữ nguyên
+        HttpSession session = req.getSession();
+        User user = (User) session.getAttribute("user");
+
+        try {
+            if ("/cart/update".equals(path)) {
+
                 int cartItemId = Integer.parseInt(req.getParameter("cartItemId"));
                 int quantity = Integer.parseInt(req.getParameter("quantity"));
+
                 cartDAO.updateQuantity(cartItemId, quantity);
                 resp.sendRedirect(req.getContextPath() + "/cart");
-            }
-            else if ("/cart/remove".equals(path)) {
+
+            } else if ("/cart/remove".equals(path)) {
+
                 int cartItemId = Integer.parseInt(req.getParameter("cartItemId"));
+
                 cartDAO.removeCartItem(cartItemId);
                 resp.sendRedirect(req.getContextPath() + "/cart");
             }
+
         } catch (Exception e) {
             e.printStackTrace();
             resp.sendRedirect(req.getContextPath() + "/cart?error=true");
         }
     }
+
+    private void writeJson(HttpServletResponse resp, boolean success, String message)
+            throws IOException {
+
+        resp.getWriter().write(
+                "{\"success\":" + success + ",\"message\":\"" + message + "\"}"
+        );
+    }
+
 }

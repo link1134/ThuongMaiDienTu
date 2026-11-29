@@ -19,15 +19,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Main.css"/>
 </head>
 <body class="site-body"> <!-- BEGIN: SiteHeader -->
-<jsp:include page="/common/header.jsp"/> <!-- END: SiteHeader --> <!-- BEGIN: Segmented Mall/Shop Switcher -->
-<%--<section class="mode-switch-section">--%>
-<%--    <div class="segmented-switcher-group">--%>
-<%--        <button class="switcher-pill-btn active-pill" type="button"> Manga--%>
-<%--            Mall--%>
-<%--        </button>--%>
-<%--        <button class="switcher-pill-btn inactive-pill" type="button"> Manga Shop</button>--%>
-<%--    </div>--%>
-<%--</section> <!-- END: Segmented Mall/Shop Switcher --> <!-- BEGIN: Main Page Content -->--%>
+<jsp:include page="/common/header.jsp"/>
 <main class="main-page-container"> <!-- Hero Section -->
     <section class="hero-showcase-section">
         <div class="hero-text-column">
