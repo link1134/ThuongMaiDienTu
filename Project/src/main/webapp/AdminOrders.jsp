@@ -310,10 +310,12 @@
 
             <div class="admin-nav-card">
                 <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">dashboard</span>
-                        <span>Dashboard Thống kê</span>
-                    </a></li>
+                    <li>
+                        <a href="${pageContext.request.contextPath}/admin/dashboard" class="admin-nav-item">
+                            <span class="material-symbols-outlined">dashboard</span>
+                            <span>Dashboard Thống kê</span>
+                        </a>
+                    </li>
                     <li><a href="${pageContext.request.contextPath}/admin/categories"
                            class="admin-nav-item">
                         <span class="material-symbols-outlined">category</span>
