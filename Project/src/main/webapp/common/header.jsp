@@ -311,7 +311,7 @@
                                     <%-- Chỉ Admin mới thấy mục này --%>
                                 <c:if test="${sessionScope.user.role eq 'Admin'}">
                                     <a class="user-menu-item"
-                                       href="${pageContext.request.contextPath}/admin/categories">
+                                       href="${pageContext.request.contextPath}/admin/dashboard">
                             <span class="material-symbols-outlined"
                                   style="font-size: 18px; vertical-align: middle; margin-right: 6px;">
                                 admin_panel_settings

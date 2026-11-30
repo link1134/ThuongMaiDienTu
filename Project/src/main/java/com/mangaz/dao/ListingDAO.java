@@ -586,8 +586,17 @@ public class ListingDAO {
         }
     }
 
+
     public int createListing(Listing listing,
                              Map<Integer, String> attributeValues)
+            throws SQLException {
+
+        return createListing(listing, attributeValues, null);
+    }
+
+    public int createListing(Listing listing,
+                             Map<Integer, String> attributeValues,
+                             String imageUrl)
             throws SQLException {
 
         String listingCode = "MGZ"
@@ -595,51 +604,43 @@ public class ListingDAO {
                 + ThreadLocalRandom.current().nextInt(1000, 10000);
 
         String insertListingSQL = """
-            INSERT INTO dbo.Listings
-            (
-                ListingCode,
-                SellerId,
-                ProductTypeId,
-                Title,
-                ShortDescription,
-                Description,
-                Price,
-                OriginalPrice,
-                Quantity,
-                ListingType,
-                Status
-            )
-            OUTPUT INSERTED.ListingId
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
-            """;
+        INSERT INTO dbo.Listings
+        (
+            ListingCode, SellerId, ProductTypeId, Title,
+            ShortDescription, Description, Price, OriginalPrice,
+            Quantity, ListingType, Status
+        )
+        OUTPUT INSERTED.ListingId
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+        """;
 
         String getAttributesSQL = """
-            SELECT
-                ad.AttributeId,
-                pta.IsRequired
-            FROM dbo.ProductTypeAttributes pta
-            JOIN dbo.AttributeDefinitions ad
-                ON pta.AttributeId = ad.AttributeId
-            WHERE pta.ProductTypeId = ?
-                AND ad.IsActive = 1
-            """;
+        SELECT ad.AttributeId, pta.IsRequired
+        FROM dbo.ProductTypeAttributes pta
+        JOIN dbo.AttributeDefinitions ad
+            ON pta.AttributeId = ad.AttributeId
+        WHERE pta.ProductTypeId = ?
+            AND ad.IsActive = 1
+        """;
 
         String insertAttributeSQL = """
-            INSERT INTO dbo.ListingAttributeValues
-            (
-                ListingId,
-                AttributeId,
-                ValueText
-            )
-            VALUES (?, ?, ?)
-            """;
+        INSERT INTO dbo.ListingAttributeValues
+            (ListingId, AttributeId, ValueText)
+        VALUES (?, ?, ?)
+        """;
+
+        String insertImageSQL = """
+        INSERT INTO dbo.ListingImages
+            (ListingId, ImageUrl, DisplayOrder, IsPrimary)
+        VALUES (?, ?, 0, 1)
+        """;
 
         try (Connection conn = DBConnection.getConnection()) {
 
             conn.setAutoCommit(false);
 
             try {
-                // 1. Kiểm tra loại sản phẩm có tồn tại và đang hoạt động
+                // 1. Lấy danh sách thuộc tính hợp lệ
                 Map<Integer, Boolean> validAttributes = new HashMap<>();
 
                 try (PreparedStatement ps =
@@ -663,13 +664,12 @@ public class ListingDAO {
                     );
                 }
 
-                // 2. Kiểm tra các thuộc tính bắt buộc
+                // 2. Kiểm tra thuộc tính bắt buộc
                 for (Map.Entry<Integer, Boolean> entry
                         : validAttributes.entrySet()) {
 
                     int attributeId = entry.getKey();
                     boolean required = entry.getValue();
-
                     String value = attributeValues.get(attributeId);
 
                     if (required && (value == null || value.isBlank())) {
@@ -682,7 +682,8 @@ public class ListingDAO {
                 // 3. Tạo bài đăng
                 int listingId;
 
-                try (PreparedStatement ps = conn.prepareStatement(insertListingSQL)) {
+                try (PreparedStatement ps =
+                             conn.prepareStatement(insertListingSQL)) {
 
                     ps.setString(1, listingCode);
                     ps.setInt(2, listing.getSellerId());
@@ -708,16 +709,14 @@ public class ListingDAO {
 
                     try (ResultSet rs = ps.executeQuery()) {
                         if (!rs.next()) {
-                            throw new SQLException(
-                                    "Không thể tạo bài đăng."
-                            );
+                            throw new SQLException("Không thể tạo bài đăng.");
                         }
 
                         listingId = rs.getInt("ListingId");
                     }
                 }
 
-                // 4. Lưu các thuộc tính của bài đăng
+                // 4. Lưu thuộc tính bài đăng
                 try (PreparedStatement ps =
                              conn.prepareStatement(insertAttributeSQL)) {
 
@@ -727,7 +726,6 @@ public class ListingDAO {
                         int attributeId = entry.getKey();
                         String value = entry.getValue();
 
-                        // Chỉ lưu thuộc tính thuộc loại sản phẩm đã chọn
                         if (!validAttributes.containsKey(attributeId)) {
                             throw new SQLException(
                                     "Thuộc tính không hợp lệ: " + attributeId
@@ -745,6 +743,17 @@ public class ListingDAO {
                     ps.executeBatch();
                 }
 
+                // 5. Lưu ảnh đại diện
+                if (imageUrl != null && !imageUrl.isBlank()) {
+                    try (PreparedStatement ps =
+                                 conn.prepareStatement(insertImageSQL)) {
+
+                        ps.setInt(1, listingId);
+                        ps.setString(2, imageUrl);
+                        ps.executeUpdate();
+                    }
+                }
+
                 conn.commit();
 
                 return listingId;
@@ -756,14 +765,13 @@ public class ListingDAO {
                     throw (SQLException) e;
                 }
 
-                throw new SQLException(
-                        "Lỗi khi tạo bài đăng.", e
-                );
+                throw new SQLException("Lỗi khi tạo bài đăng.", e);
 
             } finally {
                 conn.setAutoCommit(true);
             }
         }
     }
+
 
 }
