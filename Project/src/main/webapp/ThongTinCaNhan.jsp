@@ -288,7 +288,9 @@
                                                     Mua lại
                                                 </a>
                                             </c:if>
-                                            <button type="button" class="btn-order btn-order-detail">
+                                            <button type="button"
+                                                    class="btn-order btn-order-detail"
+                                                    onclick="openOrderDetail('orderModal-${order.orderId}')">
                                                 Xem chi tiết
                                             </button>
                                             <c:if test="${(order.status eq 'Pending' || order.status eq 'Processing')
@@ -299,6 +301,120 @@
                                                     Yêu cầu hủy đơn
                                                 </button>
                                             </c:if>
+                                        </div>
+                                    </div>
+                                    <!-- Modal chi tiết đơn hàng -->
+                                    <div id="orderModal-${order.orderId}" class="order-modal">
+                                        <div class="order-modal-content">
+
+                                            <div class="order-modal-header">
+                                                <h2>Chi tiết đơn hàng #${order.orderId}</h2>
+                                                <button type="button"
+                                                        class="order-modal-close"
+                                                        onclick="closeOrderDetail('orderModal-${order.orderId}')">
+                                                    &times;
+                                                </button>
+                                            </div>
+
+                                            <!-- Thông tin đơn hàng -->
+                                            <div class="order-modal-section">
+                                                <h3>Thông tin đơn hàng</h3>
+
+                                                <p>
+                                                    <strong>Ngày đặt:</strong>
+                                                    <fmt:formatDate value="${order.createdAt}"
+                                                                    pattern="dd/MM/yyyy HH:mm"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Trạng thái:</strong>
+                                                    <c:out value="${order.status}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Phương thức thanh toán:</strong>
+                                                    <c:out value="${order.paymentMethod}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Phương thức giao hàng:</strong>
+                                                    <c:out value="${order.deliveryMethod}"/>
+                                                </p>
+                                            </div>
+
+                                            <!-- Thông tin nhận hàng -->
+                                            <div class="order-modal-section">
+                                                <h3>Thông tin nhận hàng</h3>
+
+                                                <p>
+                                                    <strong>Người nhận:</strong>
+                                                    <c:out value="${order.recipientName}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Số điện thoại:</strong>
+                                                    <c:out value="${order.phoneNumber}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Địa chỉ:</strong>
+                                                    <c:out value="${order.shippingAddress}"/>
+                                                </p>
+                                            </div>
+
+                                            <!-- Danh sách sản phẩm -->
+                                            <div class="order-modal-section">
+                                                <h3>Sản phẩm đã đặt</h3>
+
+                                                <c:forEach var="detail" items="${order.details}">
+                                                    <div class="order-modal-product">
+
+                                                        <img src="${detail.productImageUrl}"
+                                                             alt="Ảnh sản phẩm">
+
+                                                        <div class="order-modal-product-info">
+                                                            <strong>
+                                                                <c:out value="${detail.productTitle}"/>
+                                                            </strong>
+
+                                                            <p>Số lượng: ${detail.quantity}</p>
+
+                                                            <p>
+                                                                Đơn giá:
+                                                                <fmt:formatNumber value="${detail.price}"
+                                                                                  pattern="#,##0"/> ₫
+                                                            </p>
+                                                        </div>
+
+                                                        <strong>
+                                                            <fmt:formatNumber
+                                                                    value="${detail.price * detail.quantity}"
+                                                                    pattern="#,##0"/> ₫
+                                                        </strong>
+
+                                                    </div>
+                                                </c:forEach>
+                                            </div>
+
+                                            <!-- Tổng thanh toán -->
+                                            <div class="order-modal-total">
+                                                <p>
+                                                    Phí vận chuyển:
+                                                    <strong>
+                                                        <fmt:formatNumber value="${order.shippingFee}"
+                                                                          pattern="#,##0"/> ₫
+                                                    </strong>
+                                                </p>
+
+                                                <p class="order-modal-grand-total">
+                                                    Tổng thanh toán:
+                                                    <strong>
+                                                        <fmt:formatNumber value="${order.totalAmount}"
+                                                                          pattern="#,##0"/> ₫
+                                                    </strong>
+                                                </p>
+                                            </div>
+
                                         </div>
                                     </div>
                                 </div>
@@ -1248,6 +1364,43 @@
             favoriteCountElement.textContent = count;
         }
     }
+    // Mở modal chi tiết đơn hàng
+    function openOrderDetail(modalId) {
+        const modal = document.getElementById(modalId);
+
+        if (modal) {
+            modal.style.display = "flex";
+            document.body.style.overflow = "hidden";
+        }
+    }
+
+    // Đóng modal chi tiết đơn hàng
+    function closeOrderDetail(modalId) {
+        const modal = document.getElementById(modalId);
+
+        if (modal) {
+            modal.style.display = "none";
+            document.body.style.overflow = "";
+        }
+    }
+
+    // Đóng modal khi nhấn ra bên ngoài
+    document.addEventListener("click", function(event) {
+        if (event.target.classList.contains("order-modal")) {
+            closeOrderDetail(event.target.id);
+        }
+    });
+
+    // Đóng modal khi nhấn phím ESC
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            document.querySelectorAll(".order-modal").forEach(function(modal) {
+                if (modal.style.display === "flex") {
+                    closeOrderDetail(modal.id);
+                }
+            });
+        }
+    });
 </script>
 </body>
 </html>

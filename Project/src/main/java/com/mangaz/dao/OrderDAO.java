@@ -1612,6 +1612,8 @@ public class OrderDAO {
     }
 
     // Admin lấy toàn bộ đơn hàng trong hệ thống
+
+    // Admin lấy toàn bộ đơn hàng trong hệ thống kèm chi tiết sản phẩm
     public List<AdminOrderData> getAllOrdersForAdmin() throws SQLException {
 
         List<AdminOrderData> orders = new ArrayList<>();
@@ -1636,38 +1638,96 @@ public class OrderDAO {
         ORDER BY o.CreatedAt DESC, o.OrderId DESC
         """;
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        String sqlDetails = """
+        SELECT
+            od.OrderDetailId,
+            od.OrderId,
+            od.ListingId,
+            od.Quantity,
+            od.Price,
+            l.Title,
+            li.ImageUrl
+        FROM dbo.OrderDetails od
+        JOIN dbo.Listings l ON od.ListingId = l.ListingId
+        LEFT JOIN dbo.ListingImages li
+            ON l.ListingId = li.ListingId
+            AND li.IsPrimary = 1
+        WHERE od.OrderId = ?
+        ORDER BY od.OrderDetailId
+        """;
 
-            while (rs.next()) {
-                Order order = new Order();
+        try (Connection conn = DBConnection.getConnection()) {
 
-                order.setOrderId(rs.getInt("OrderId"));
-                order.setUserId(rs.getInt("UserId"));
-                order.setRecipientName(rs.getString("RecipientName"));
-                order.setPhoneNumber(rs.getString("PhoneNumber"));
-                order.setShippingAddress(rs.getString("ShippingAddress"));
-                order.setShippingFee(rs.getBigDecimal("ShippingFee"));
-                order.setTotalAmount(rs.getBigDecimal("TotalAmount"));
-                order.setPaymentMethod(rs.getString("PaymentMethod"));
-                order.setDeliveryMethod(rs.getString("DeliveryMethod"));
-                order.setStatus(rs.getString("Status"));
-                order.setCreatedAt(rs.getTimestamp("CreatedAt"));
+            // 1. Lấy danh sách đơn hàng
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
 
-                String buyerName = rs.getString("BuyerName");
-                String paymentStatus = rs.getString("PaymentStatus");
+                while (rs.next()) {
+                    Order order = new Order();
 
-                orders.add(new AdminOrderData(
-                        order,
-                        buyerName,
-                        paymentStatus
-                ));
+                    order.setOrderId(rs.getInt("OrderId"));
+                    order.setUserId(rs.getInt("UserId"));
+                    order.setRecipientName(rs.getString("RecipientName"));
+                    order.setPhoneNumber(rs.getString("PhoneNumber"));
+                    order.setShippingAddress(rs.getString("ShippingAddress"));
+                    order.setShippingFee(rs.getBigDecimal("ShippingFee"));
+                    order.setTotalAmount(rs.getBigDecimal("TotalAmount"));
+                    order.setPaymentMethod(rs.getString("PaymentMethod"));
+                    order.setDeliveryMethod(rs.getString("DeliveryMethod"));
+                    order.setStatus(rs.getString("Status"));
+                    order.setPaymentStatus(rs.getString("PaymentStatus"));
+                    order.setCreatedAt(rs.getTimestamp("CreatedAt"));
+
+                    orders.add(new AdminOrderData(
+                            order,
+                            rs.getString("BuyerName"),
+                            rs.getString("PaymentStatus")
+                    ));
+                }
+            }
+
+            // 2. Lấy danh sách sản phẩm của từng đơn hàng
+            try (PreparedStatement psDetail = conn.prepareStatement(sqlDetails)) {
+
+                for (AdminOrderData item : orders) {
+
+                    Order order = item.getOrder();
+                    List<OrderDetail> details = new ArrayList<>();
+
+                    psDetail.setInt(1, order.getOrderId());
+
+                    try (ResultSet rsDetail = psDetail.executeQuery()) {
+
+                        while (rsDetail.next()) {
+                            OrderDetail detail = new OrderDetail();
+
+                            detail.setOrderDetailId(
+                                    rsDetail.getInt("OrderDetailId"));
+                            detail.setOrderId(
+                                    rsDetail.getInt("OrderId"));
+                            detail.setListingId(
+                                    rsDetail.getInt("ListingId"));
+                            detail.setQuantity(
+                                    rsDetail.getInt("Quantity"));
+                            detail.setPrice(
+                                    rsDetail.getBigDecimal("Price"));
+                            detail.setProductTitle(
+                                    rsDetail.getString("Title"));
+                            detail.setProductImageUrl(
+                                    rsDetail.getString("ImageUrl"));
+
+                            details.add(detail);
+                        }
+                    }
+
+                    order.setDetails(details);
+                }
             }
         }
 
         return orders;
     }
+
 
     // Admin lấy danh sách yêu cầu hủy đơn hàng
     public List<AdminCancellationData> getCancellationRequestsForAdmin()
@@ -1708,5 +1768,164 @@ public class OrderDAO {
         }
 
         return requests;
+    }
+    // Admin cập nhật trạng thái đơn hàng
+    public boolean updateOrderStatusByAdmin(
+            int orderId, int adminId, String newStatus) {
+
+        // Chỉ cho phép các trạng thái xử lý thông thường
+        List<String> allowedStatuses = List.of(
+                "Pending",
+                "Processing",
+                "Shipping",
+                "Completed"
+        );
+
+        if (!allowedStatuses.contains(newStatus)) {
+            return false;
+        }
+
+        String checkAdminSql = """
+            SELECT Id
+            FROM dbo.Users
+            WHERE Id = ? AND Role = N'Admin'
+            """;
+
+        String checkOrderSql = """
+            SELECT
+                o.Status,
+                o.PaymentStatus,
+                o.PaymentMethod,
+                r.RequestStatus
+            FROM dbo.Orders o WITH (UPDLOCK, ROWLOCK)
+            LEFT JOIN dbo.OrderCancellationRequests r
+                ON o.OrderId = r.OrderId
+                AND r.RequestStatus = N'Pending'
+            WHERE o.OrderId = ?
+            """;
+
+        String updateSql = """
+            UPDATE dbo.Orders
+            SET Status = ?,
+                UpdatedAt = SYSDATETIME()
+            WHERE OrderId = ?
+              AND Status = ?
+            """;
+
+        try (Connection conn = DBConnection.getConnection()) {
+
+            conn.setAutoCommit(false);
+
+            try {
+                // 1. Kiểm tra quyền Admin
+                try (PreparedStatement ps =
+                             conn.prepareStatement(checkAdminSql)) {
+
+                    ps.setInt(1, adminId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+                    }
+                }
+
+                // 2. Kiểm tra thông tin đơn hàng
+                String currentStatus;
+                String paymentStatus;
+                String paymentMethod;
+                boolean hasPendingCancellation;
+
+                try (PreparedStatement ps =
+                             conn.prepareStatement(checkOrderSql)) {
+
+                    ps.setInt(1, orderId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+
+                        currentStatus = rs.getString("Status");
+                        paymentStatus = rs.getString("PaymentStatus");
+                        paymentMethod = rs.getString("PaymentMethod");
+
+                        hasPendingCancellation =
+                                rs.getString("RequestStatus") != null;
+                    }
+                }
+
+                // 3. Không cập nhật nếu đang có yêu cầu hủy chờ duyệt
+                if (hasPendingCancellation) {
+                    conn.rollback();
+                    return false;
+                }
+
+                // 4. Không cho phép cập nhật đơn đã hủy hoặc hoàn tất
+                if ("Cancelled".equalsIgnoreCase(currentStatus)
+                        || "Completed".equalsIgnoreCase(currentStatus)) {
+                    conn.rollback();
+                    return false;
+                }
+
+                // 5. Không cho xử lý tiếp đơn VNPay chưa thanh toán
+                boolean isVNPay =
+                        "VNPay".equalsIgnoreCase(paymentMethod);
+
+                if (isVNPay
+                        && !"Paid".equalsIgnoreCase(paymentStatus)) {
+                    conn.rollback();
+                    return false;
+                }
+
+                // 6. Chỉ cho phép chuyển sang trạng thái kế tiếp
+                String expectedNextStatus;
+
+                if ("Pending".equalsIgnoreCase(currentStatus)) {
+                    expectedNextStatus = "Processing";
+                } else if ("Processing".equalsIgnoreCase(currentStatus)) {
+                    expectedNextStatus = "Shipping";
+                } else if ("Shipping".equalsIgnoreCase(currentStatus)) {
+                    expectedNextStatus = "Completed";
+                } else {
+                    conn.rollback();
+                    return false;
+                }
+
+                if (!expectedNextStatus.equals(newStatus)) {
+                    conn.rollback();
+                    return false;
+                }
+
+                // 7. Cập nhật trạng thái
+                try (PreparedStatement ps =
+                             conn.prepareStatement(updateSql)) {
+
+                    ps.setString(1, newStatus);
+                    ps.setInt(2, orderId);
+                    ps.setString(3, currentStatus);
+
+                    if (ps.executeUpdate() == 0) {
+                        conn.rollback();
+                        return false;
+                    }
+                }
+
+                conn.commit();
+                return true;
+
+            } catch (Exception e) {
+                conn.rollback();
+                e.printStackTrace();
+                return false;
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 }
