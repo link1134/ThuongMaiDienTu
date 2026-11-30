@@ -6,6 +6,9 @@
         display: flex;
         flex-direction: column;
         gap: 20px;
+        position: sticky;
+        top:0;
+        padding-top: 10px;
     }
 
     /* Thẻ Brand Badge MangaVault Admin */
@@ -128,8 +131,9 @@
 
     <div class="admin-nav-card">
         <ul class="admin-nav-list">
-            <li><a href="#" class="admin-nav-item">
-                <span class="material-symbols-outlined">dashboard</span>
+            <li><a href="${pageContext.request.contextPath}/admin/dashboard"
+                   class="admin-nav-item ${activePage == 'adminDashboard' ? 'active' : ''}">
+                <span class="material-symbols-outlined ">dashboard</span>
                 <span>Dashboard Thống kê</span>
             </a></li>
             <li><a href="${pageContext.request.contextPath}/admin/categories"

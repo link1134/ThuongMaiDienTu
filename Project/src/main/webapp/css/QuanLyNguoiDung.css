@@ -3,7 +3,9 @@
    MangaVault Collector Exchange Portal
    Tương thích 100% với hệ thống design token của MangaVault
    ========================================================================== */
-
+html {
+  overflow-y: scroll;
+}
 /* Design Tokens & Reset */
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
