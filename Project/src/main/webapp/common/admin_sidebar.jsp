@@ -163,10 +163,21 @@
 
     <div class="admin-secondary-nav-card">
         <ul class="admin-nav-list">
-            <li><a href="#" class="admin-nav-item">
-                <span class="material-symbols-outlined">settings</span>
-                <span>Cài đặt hệ thống</span>
-            </a></li>
+
+            <li>
+                <a href="${pageContext.request.contextPath}/main"
+                   class="admin-nav-item">
+                    <span class="material-symbols-outlined">storefront</span>
+                    <span>Quay lại trang mua sắm</span>
+                </a>
+            </li>
+
+            <li>
+                <a href="#" class="admin-nav-item">
+                    <span class="material-symbols-outlined">settings</span>
+                    <span>Cài đặt hệ thống</span>
+                </a>
+            </li>
         </ul>
     </div>
 </aside>
