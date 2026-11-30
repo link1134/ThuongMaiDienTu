@@ -892,15 +892,20 @@ public class OrderDAO {
         String checkRequestSql = """
         SELECT
             r.OrderId,
+            r.UserId,
             r.RequestStatus,
             o.Status,
             o.PaymentMethod,
-            o.PaymentStatus
+            o.PaymentStatus,
+            vt.Amount
         FROM dbo.OrderCancellationRequests r
         WITH (UPDLOCK, ROWLOCK)
         JOIN dbo.Orders o
         WITH (UPDLOCK, ROWLOCK)
             ON r.OrderId = o.OrderId
+        LEFT JOIN dbo.VNPayTransactions vt
+        WITH (UPDLOCK, ROWLOCK)
+            ON o.OrderId = vt.OrderId
         WHERE r.RequestId = ?
         """;
 
@@ -939,19 +944,13 @@ public class OrderDAO {
         ) d ON l.ListingId = d.ListingId
         """;
 
-        String queueRefundSql = """
-            UPDATE dbo.VNPayTransactions
-            SET RefundStatus = N'Pending',
-                UpdatedAt = SYSDATETIME()
-            WHERE OrderId = ?
-              AND RefundStatus = N'NotRequested'
-            """;
-
-        String checkRefundSql = """
-            SELECT RefundStatus
-            FROM dbo.VNPayTransactions
-            WHERE OrderId = ?
-            """;
+        String updateRefundStatusSql = """
+        UPDATE dbo.VNPayTransactions
+        SET RefundStatus = N'Succeeded',
+            RefundedAt = SYSDATETIME(),
+            UpdatedAt = SYSDATETIME()
+        WHERE OrderId = ?
+        """;
 
         try (Connection conn = DBConnection.getConnection()) {
 
@@ -959,7 +958,9 @@ public class OrderDAO {
 
             try {
                 // 1. Kiểm tra quyền Admin
-                try (PreparedStatement ps = conn.prepareStatement(checkAdminSql)) {
+                try (PreparedStatement ps =
+                             conn.prepareStatement(checkAdminSql)) {
+
                     ps.setInt(1, adminId);
 
                     try (ResultSet rs = ps.executeQuery()) {
@@ -970,27 +971,35 @@ public class OrderDAO {
                     }
                 }
 
-                // 2. Lấy thông tin yêu cầu và khóa đơn hàng
+                // 2. Lấy thông tin yêu cầu hủy và đơn hàng
                 int orderId;
+                int userId;
                 String requestStatus;
                 String orderStatus;
                 String paymentMethod;
                 String paymentStatus;
+                BigDecimal refundAmount = null;
 
-                try (PreparedStatement ps = conn.prepareStatement(checkRequestSql)) {
+                try (PreparedStatement ps =
+                             conn.prepareStatement(checkRequestSql)) {
+
                     ps.setInt(1, requestId);
 
                     try (ResultSet rs = ps.executeQuery()) {
+
                         if (!rs.next()) {
                             conn.rollback();
                             return false;
                         }
 
                         orderId = rs.getInt("OrderId");
+                        userId = rs.getInt("UserId");
                         requestStatus = rs.getString("RequestStatus");
                         orderStatus = rs.getString("Status");
                         paymentMethod = rs.getString("PaymentMethod");
                         paymentStatus = rs.getString("PaymentStatus");
+
+                        refundAmount = rs.getBigDecimal("Amount");
                     }
                 }
 
@@ -1003,12 +1012,29 @@ public class OrderDAO {
                 // 4. Kiểm tra trạng thái đơn hàng
                 if (!"Pending".equalsIgnoreCase(orderStatus)
                         && !"Processing".equalsIgnoreCase(orderStatus)) {
+
                     conn.rollback();
                     return false;
                 }
 
-                // 5. Xác nhận hủy đơn
-                try (PreparedStatement ps = conn.prepareStatement(updateOrderSql)) {
+                // 5. Kiểm tra thông tin hoàn tiền nếu đã thanh toán VNPay
+                boolean shouldRefund =
+                        "VNPay".equalsIgnoreCase(paymentMethod)
+                                && "Paid".equalsIgnoreCase(paymentStatus);
+
+                if (shouldRefund
+                        && (refundAmount == null
+                        || refundAmount.compareTo(BigDecimal.ZERO) <= 0)) {
+
+                    throw new SQLException(
+                            "Không tìm thấy số tiền giao dịch VNPay hợp lệ."
+                    );
+                }
+
+                // 6. Xác nhận hủy đơn
+                try (PreparedStatement ps =
+                             conn.prepareStatement(updateOrderSql)) {
+
                     ps.setInt(1, orderId);
 
                     if (ps.executeUpdate() == 0) {
@@ -1017,8 +1043,10 @@ public class OrderDAO {
                     }
                 }
 
-                // 6. Cập nhật yêu cầu hủy
-                try (PreparedStatement ps = conn.prepareStatement(updateRequestSql)) {
+                // 7. Cập nhật yêu cầu hủy
+                try (PreparedStatement ps =
+                             conn.prepareStatement(updateRequestSql)) {
+
                     ps.setInt(1, adminId);
                     ps.setInt(2, requestId);
 
@@ -1028,56 +1056,50 @@ public class OrderDAO {
                     }
                 }
 
-                // 7. Chỉ hoàn kho nếu đơn đã từng trừ tồn kho
+                // 8. Khôi phục tồn kho nếu trước đó đã trừ
                 boolean stockWasDeducted =
                         "COD".equalsIgnoreCase(paymentMethod)
                                 || "Paid".equalsIgnoreCase(paymentStatus);
 
                 if (stockWasDeducted) {
-                    try (PreparedStatement ps = conn.prepareStatement(restoreStockSql)) {
+
+                    try (PreparedStatement ps =
+                                 conn.prepareStatement(restoreStockSql)) {
+
                         ps.setInt(1, orderId);
                         ps.executeUpdate();
                     }
                 }
 
-                // 8. Nếu đơn đã thanh toán bằng VNPay, đưa vào hàng chờ hoàn tiền
-                if ("VNPay".equalsIgnoreCase(paymentMethod)
-                        && "Paid".equalsIgnoreCase(paymentStatus)) {
+                // 9. Hoàn tiền vào MangaZ Pay nếu đã thanh toán VNPay
+                if (shouldRefund) {
 
-                    boolean refundQueued = false;
+                    WalletDAO walletDAO = new WalletDAO();
 
-                    try (PreparedStatement ps = conn.prepareStatement(queueRefundSql)) {
+                    walletDAO.creditRefund(
+                            conn,
+                            userId,
+                            orderId,
+                            requestId,
+                            refundAmount,
+                            "Hoàn tiền đơn hàng #" + orderId
+                    );
+
+                    // Cập nhật trạng thái hoàn tiền
+                    try (PreparedStatement ps =
+                                 conn.prepareStatement(updateRefundStatusSql)) {
+
                         ps.setInt(1, orderId);
-                        refundQueued = ps.executeUpdate() > 0;
-                    }
 
-                    // Nếu chưa cập nhật được, kiểm tra trạng thái hiện tại
-                    if (!refundQueued) {
-                        try (PreparedStatement ps = conn.prepareStatement(checkRefundSql)) {
-                            ps.setInt(1, orderId);
-
-                            try (ResultSet rs = ps.executeQuery()) {
-                                if (!rs.next()) {
-                                    throw new SQLException(
-                                            "Không tìm thấy giao dịch VNPay của đơn hàng: " + orderId
-                                    );
-                                }
-
-                                String refundStatus = rs.getString("RefundStatus");
-
-                                if (!"Pending".equalsIgnoreCase(refundStatus)
-                                        && !"Processing".equalsIgnoreCase(refundStatus)
-                                        && !"Succeeded".equalsIgnoreCase(refundStatus)) {
-
-                                    throw new SQLException(
-                                            "Trạng thái hoàn tiền không hợp lệ: " + refundStatus
-                                    );
-                                }
-                            }
+                        if (ps.executeUpdate() == 0) {
+                            throw new SQLException(
+                                    "Không thể cập nhật trạng thái hoàn tiền."
+                            );
                         }
                     }
                 }
 
+                // 10. Hoàn tất toàn bộ transaction
                 conn.commit();
                 return true;
 
