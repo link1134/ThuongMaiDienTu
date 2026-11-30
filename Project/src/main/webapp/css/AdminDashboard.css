@@ -2,7 +2,9 @@
    CSS CHO DASHBOARD THỐNG KÊ ADMIN (AdminDashboard.css)
    Dùng chung layout khung với QuanLyNguoiDung.css
    ========================================================================== */
-
+html {
+    overflow-y: scroll;
+}
 .date-filter-wrapper {
     position: relative;
 }
