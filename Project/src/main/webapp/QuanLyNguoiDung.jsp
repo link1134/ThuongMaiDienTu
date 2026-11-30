@@ -19,57 +19,29 @@
 </head>
 
 <body class="site-body">
-<jsp:include page="/common/header.jsp"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <main class="admin-page-container">
     <div class="admin-layout-grid">
 
-        <aside class="admin-sidebar"> <!-- Brand Badge MangaVault Admin -->
-            <div class="admin-brand-badge-card">
-                <div class="admin-shield-icon-box"> <span class="material-symbols-outlined">shield_person</span>
-                </div>
-                <div class="admin-badge-meta"> <span class="admin-badge-title">MangaVault Admin</span> <span
-                        class="admin-badge-subtitle">Collector Exchange Portal</span> </div>
-            </div> <!-- Menu Quản trị chính -->
-            <div class="admin-nav-card">
-                <ul class="admin-nav-list">
-                    <li>
-                        <a href="${pageContext.request.contextPath}/admin/dashboard" class="admin-nav-item">
-                            <span class="material-symbols-outlined">dashboard</span>
-                            <span>Dashboard Thống kê</span>
-                        </a>
-                    </li>
-                    <li> <a href="#" class="admin-nav-item "> <span
-                            class="material-symbols-outlined">category</span> <span>Quản lý Danh mục</span> </a>
-                    </li>
-                    <li> <a href="#" class="admin-nav-item"> <span
-                            class="material-symbols-outlined">menu_book</span> <span>Master Catalog</span> </a>
-                    </li>
-                    <li><a href="${pageContext.request.contextPath}/admin/orderManager"
-                           class="admin-nav-item">
-                        <span class="material-symbols-outlined">local_shipping</span>
-                        <span>Quản lý Đơn hàng</span>
-                    </a></li>
-                    <li> <a href="${pageContext.request.contextPath}/admin/userManager" class="admin-nav-item active"> <span class="material-symbols-outlined">group</span>
-                        <span>Quản lý Người dùng &amp; Collector</span> </a> </li>
-                </ul>
-            </div> <!-- Menu Phụ: Kiểm toán & Hệ thống -->
-            <div class="admin-secondary-nav-card">
-                <ul class="admin-nav-list">
-                    <%--                        <li> <a href="#" class="admin-nav-item"> <span class="material-symbols-outlined">verified</span>--%>
-                    <%--                                <span>Báo cáo kiểm toán</span> </a> </li>--%>
-                    <li> <a href="#" class="admin-nav-item"> <span class="material-symbols-outlined">settings</span>
-                        <span>Cài đặt hệ thống</span> </a> </li>
-                    <%--                        <li> <a href="#" class="admin-nav-item"> <span class="material-symbols-outlined">security</span>--%>
-                    <%--                                <span>Nhật ký Escrow</span> </a> </li>--%>
-                </ul>
-            </div>
-        </aside>
+        <%
+            request.setAttribute("activePage", "adminUsers");
+        %>
+        <jsp:include page="/common/admin_sidebar.jsp"/>
+
         <section class="admin-main-content">
-            <!-- Header Trang: Tiêu đề & Nút Thao Tác -->
-            <div class="admin-page-header">
-                <div class="admin-header-titles">
-                    <h1 class="admin-page-title">Quản Lý Người Dùng &amp; Collector Hội Viên</h1>
+                <div class="admin-page-header">
+                    <div class="admin-header-titles">
+                        <h1 class="admin-page-title">Quản lý người dùng</h1>
+                        <p class="admin-page-subtitle">
+                            Quản lý tất cả người dùng hệ thống
+                        </p>
+                    </div>
+                </div>
+            <!-- Thông báo kết quả thao tác -->
+            <c:if test="${not empty flashMessage}">
+                <div class="admin-flash ${flashType eq 'success' ? 'is-success' : 'is-error'}" role="alert">
+                    <span class="material-symbols-outlined">${flashType eq 'success' ? 'check_circle' : 'error'}</span>
+                    <span><c:out value="${flashMessage}"/></span>
                 </div>
                 <div class="admin-header-actions">
                     <button type="button" class="btn-export-outline">
