@@ -5,10 +5,8 @@ import com.mangaz.model.Listing;
 import com.mangaz.util.DBConnection;
 
 import java.sql.*;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class ListingDAO {
     private static final String LISTING_ATTR_TABLE = "dbo.ListingAttributeValues";
@@ -587,4 +585,185 @@ public class ListingDAO {
             }
         }
     }
+
+    public int createListing(Listing listing,
+                             Map<Integer, String> attributeValues)
+            throws SQLException {
+
+        String listingCode = "MGZ"
+                + System.currentTimeMillis()
+                + ThreadLocalRandom.current().nextInt(1000, 10000);
+
+        String insertListingSQL = """
+            INSERT INTO dbo.Listings
+            (
+                ListingCode,
+                SellerId,
+                ProductTypeId,
+                Title,
+                ShortDescription,
+                Description,
+                Price,
+                OriginalPrice,
+                Quantity,
+                ListingType,
+                Status
+            )
+            OUTPUT INSERTED.ListingId
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+            """;
+
+        String getAttributesSQL = """
+            SELECT
+                ad.AttributeId,
+                pta.IsRequired
+            FROM dbo.ProductTypeAttributes pta
+            JOIN dbo.AttributeDefinitions ad
+                ON pta.AttributeId = ad.AttributeId
+            WHERE pta.ProductTypeId = ?
+                AND ad.IsActive = 1
+            """;
+
+        String insertAttributeSQL = """
+            INSERT INTO dbo.ListingAttributeValues
+            (
+                ListingId,
+                AttributeId,
+                ValueText
+            )
+            VALUES (?, ?, ?)
+            """;
+
+        try (Connection conn = DBConnection.getConnection()) {
+
+            conn.setAutoCommit(false);
+
+            try {
+                // 1. Kiểm tra loại sản phẩm có tồn tại và đang hoạt động
+                Map<Integer, Boolean> validAttributes = new HashMap<>();
+
+                try (PreparedStatement ps =
+                             conn.prepareStatement(getAttributesSQL)) {
+
+                    ps.setInt(1, listing.getProductTypeId());
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            validAttributes.put(
+                                    rs.getInt("AttributeId"),
+                                    rs.getBoolean("IsRequired")
+                            );
+                        }
+                    }
+                }
+
+                if (validAttributes.isEmpty()) {
+                    throw new SQLException(
+                            "Loại sản phẩm không tồn tại hoặc chưa có thuộc tính."
+                    );
+                }
+
+                // 2. Kiểm tra các thuộc tính bắt buộc
+                for (Map.Entry<Integer, Boolean> entry
+                        : validAttributes.entrySet()) {
+
+                    int attributeId = entry.getKey();
+                    boolean required = entry.getValue();
+
+                    String value = attributeValues.get(attributeId);
+
+                    if (required && (value == null || value.isBlank())) {
+                        throw new SQLException(
+                                "Thiếu thuộc tính bắt buộc: " + attributeId
+                        );
+                    }
+                }
+
+                // 3. Tạo bài đăng
+                int listingId;
+
+                try (PreparedStatement ps = conn.prepareStatement(insertListingSQL)) {
+
+                    ps.setString(1, listingCode);
+                    ps.setInt(2, listing.getSellerId());
+                    ps.setInt(3, listing.getProductTypeId());
+                    ps.setString(4, listing.getTitle());
+                    ps.setString(5, listing.getShortDescription());
+                    ps.setString(6, listing.getDescription());
+
+                    if (listing.getPrice() != null) {
+                        ps.setBigDecimal(7, listing.getPrice());
+                    } else {
+                        ps.setNull(7, Types.DECIMAL);
+                    }
+
+                    if (listing.getOriginalPrice() != null) {
+                        ps.setBigDecimal(8, listing.getOriginalPrice());
+                    } else {
+                        ps.setNull(8, Types.DECIMAL);
+                    }
+
+                    ps.setInt(9, listing.getQuantity());
+                    ps.setString(10, listing.getListingType());
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new SQLException(
+                                    "Không thể tạo bài đăng."
+                            );
+                        }
+
+                        listingId = rs.getInt("ListingId");
+                    }
+                }
+
+                // 4. Lưu các thuộc tính của bài đăng
+                try (PreparedStatement ps =
+                             conn.prepareStatement(insertAttributeSQL)) {
+
+                    for (Map.Entry<Integer, String> entry
+                            : attributeValues.entrySet()) {
+
+                        int attributeId = entry.getKey();
+                        String value = entry.getValue();
+
+                        // Chỉ lưu thuộc tính thuộc loại sản phẩm đã chọn
+                        if (!validAttributes.containsKey(attributeId)) {
+                            throw new SQLException(
+                                    "Thuộc tính không hợp lệ: " + attributeId
+                            );
+                        }
+
+                        if (value != null && !value.isBlank()) {
+                            ps.setInt(1, listingId);
+                            ps.setInt(2, attributeId);
+                            ps.setString(3, value.trim());
+                            ps.addBatch();
+                        }
+                    }
+
+                    ps.executeBatch();
+                }
+
+                conn.commit();
+
+                return listingId;
+
+            } catch (Exception e) {
+                conn.rollback();
+
+                if (e instanceof SQLException) {
+                    throw (SQLException) e;
+                }
+
+                throw new SQLException(
+                        "Lỗi khi tạo bài đăng.", e
+                );
+
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        }
+    }
+
 }
