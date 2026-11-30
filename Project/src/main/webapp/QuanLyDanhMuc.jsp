@@ -15,56 +15,23 @@
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"/>
     <!-- File CSS riêng biệt -->
-    <link rel="stylesheet" href="../css/QuanlyDanhMuc.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/QuanlyDanhMuc.css">
 </head>
 
 <body class="site-body">
-<jsp:include page="/common/header.jsp"/>
+
 <!-- VÙNG NỘI DUNG CHÍNH TRANG QUẢN TRỊ ADMIN -->
 <main class="admin-page-container">
     <div class="admin-layout-grid"> <!-- CỘT TRÁI: SIDEBAR QUẢN TRỊ ADMIN -->
-        <aside class="admin-sidebar"> <!-- Brand Badge MangaVault Admin -->
-            <div class="admin-brand-badge-card">
-                <div class="admin-shield-icon-box"><span class="material-symbols-outlined">shield_person</span>
-                </div>
-                <div class="admin-badge-meta"><span class="admin-badge-title">MangaVault Admin</span> <span
-                        class="admin-badge-subtitle">Collector Exchange Portal</span></div>
-            </div> <!-- Menu Quản trị chính -->
-            <div class="admin-nav-card">
-                <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item"> <span
-                            class="material-symbols-outlined">dashboard</span> <span>Dashboard Thống kê</span>
-                    </a></li>
-                    <li><a href="#" class="admin-nav-item active"> <span
-                            class="material-symbols-outlined">category</span> <span>Quản lý Danh mục</span> </a>
-                    </li>
-                    <li><a href="#" class="admin-nav-item"> <span
-                            class="material-symbols-outlined">menu_book</span> <span>Master Catalog</span> </a>
-                    </li>
-                    <li><a href="${pageContext.request.contextPath}/admin/orderManager"
-                           class="admin-nav-item">
-                        <span class="material-symbols-outlined">local_shipping</span>
-                        <span>Quản lý Đơn hàng</span>
-                    </a></li>
-                    <li><a href="${pageContext.request.contextPath}/admin/userManager" class="admin-nav-item"> <span class="material-symbols-outlined">group</span>
-                        <span>Quản lý Người dùng</span> </a></li>
-                </ul>
-            </div> <!-- Menu Phụ: Kiểm toán & Hệ thống -->
-            <div class="admin-secondary-nav-card">
-                <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item"> <span class="material-symbols-outlined">verified</span>
-                        <span>Báo cáo kiểm toán</span> </a></li>
-                    <li><a href="#" class="admin-nav-item"> <span class="material-symbols-outlined">settings</span>
-                        <span>Cài đặt hệ thống</span> </a></li>
-                </ul>
-            </div>
-        </aside> <!-- CỘT PHẢI: KHU VỰC QUẢN LÝ NỘI DUNG CHÍNH -->
+        <%
+            request.setAttribute("activePage", "adminCategories");
+        %>
+        <jsp:include page="/common/admin_sidebar.jsp"/>
         <section class="admin-main-content"> <!-- Header Trang & Nút Thao Tác -->
             <div class="admin-page-header">
                 <div class="admin-header-titles">
                     <h1 class="admin-page-title">Quản Lý Danh Mục Manga &amp; Thể Loại Sưu Tầm</h1>
-                    <p class="admin-page-subtitle">Quản lý hệ thống phân cấp thể loại, tiêu chuẩn giám định CGC và
-                        danh mục ấn phẩm bản quyền.</p>
+                    <p class="admin-page-subtitle"> Thêm, sửa và xóa danh mục </p>
                 </div>
                 <div class="admin-header-actions">
                     <a href="${pageContext.request.contextPath}/admin/categories?action=add" class="btn-add-category"
@@ -269,59 +236,7 @@
         </section>
     </div>
 </main>
-<footer class="site-main-footer">
-    <div class="footer-inner-shell">
-        <div class="footer-top-columns"> <!-- Brand Description -->
-            <div class="footer-brand-column">
-                <div class="footer-brand-title">MangaVault</div>
-                <p class="footer-brand-mission"> Sàn giao dịch truyện tranh, ấn bản hiếm &amp; vật phẩm sưu tầm
-                    xác thực bản quyền số 1 tại Đông Nam Á. </p>
 
-            </div> <!-- Col 1 -->
-            <div class="footer-nav-column">
-                <h4 class="footer-col-header">DANH MỤC LƯU TRỮ</h4>
-                <ul class="footer-nav-list">
-                    <li><a class="footer-link-item" href="#">Shonen Originals</a></li>
-                    <li><a class="footer-link-item" href="#">Seinen Masterpieces</a></li>
-                    <li><a class="footer-link-item" href="#">Shojo Vintage Classics</a></li>
-                    <li><a class="footer-link-item" href="#">Tankōbon First Editions</a></li>
-                </ul>
-            </div> <!-- Col 2 -->
-            <div class="footer-nav-column">
-                <h4 class="footer-col-header">DỊCH VỤ COLLECTOR</h4>
-                <ul class="footer-nav-list">
-                    <li><a class="footer-link-item" href="#">Đấu Giá Trực Tiếp</a></li>
-                    <li><a class="footer-link-item" href="#">Thẩm Định &amp; Đóng Slab</a></li>
-                    <li><a class="footer-link-item" href="#">Lịch Private Drops</a></li>
-                    <li><a class="footer-link-item" href="#">Ký Quỹ Ví Vault</a></li>
-                </ul>
-            </div> <!-- Col 3 -->
-            <div class="footer-nav-column">
-                <h4 class="footer-col-header">KÝ QUỸ &amp; PHÁP LÝ</h4>
-                <ul class="footer-nav-list">
-
-                    <li><a class="footer-link-item" href="#">Quy Trình Giám Định CGC/CBCS</a></li>
-                    <li><a class="footer-link-item" href="#">Chính Sách Hoàn Tiền 100%</a></li>
-                    <li><a class="footer-link-item" href="#">Điều Khoản Sử Dụng Sàn</a></li>
-                </ul>
-            </div> <!-- Col 4 -->
-            <div class="footer-nav-column">
-                <h4 class="footer-col-header">TRUNG TÂM HỖ TRỢ</h4>
-                <ul class="footer-nav-list">
-                    <li><a class="footer-link-item" href="#">Yêu Cầu Hỗ Trợ 24/7</a></li>
-                    <li><a class="footer-link-item" href="#">Quy Chuẩn Đóng Gói Manga</a></li>
-                    <li><a class="footer-link-item" href="#">Tra Cứu Mã Chứng Thư (API)</a></li>
-                    <li><a class="footer-link-item" href="#">Quan Hệ Đối Tác &amp; NXB</a></li>
-                </ul>
-            </div>
-        </div> <!-- Footer Bottom Bar -->
-        <div class="footer-legal-bar">
-            <p>© 2025 MangaVault Exchange Inc. Mọi quyền được bảo lưu.</p>
-            <p class="footer-security-tags"><span>Bảo mật dữ liệu ISO 27001</span> <span>•</span> <span>Chứng
-                        thực chữ ký số SHA-256</span></p>
-        </div>
-    </div>
-</footer> <!-- END: SiteFooter -->
 </body>
 
 </html>
