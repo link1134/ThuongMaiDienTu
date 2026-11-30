@@ -6,6 +6,10 @@
 html {
   overflow-y: scroll;
 }
+.admin-page-subtitle {
+  font-size: 13px;
+  color: var(--color-text-slate-500);
+}
 /* Design Tokens & Reset */
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;

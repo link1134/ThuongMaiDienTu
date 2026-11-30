@@ -1,9 +1,7 @@
 
 package com.mangaz.controller;
 
-import com.mangaz.dao.ListingDAO;
 import com.mangaz.dao.OrderDAO;
-import com.mangaz.model.Listing;
 import com.mangaz.model.Order;
 import com.mangaz.model.User;
 
@@ -18,11 +16,12 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Collections;
 import java.util.List;
 
-@WebServlet("/seller/dashboard")
-public class SellerCenterServlet extends HttpServlet {
-    private final ListingDAO listingDAO = new ListingDAO();
+@WebServlet("/seller/orders")
+public class SellerCenterOrdersManagerServlet extends HttpServlet {
+
     private final OrderDAO orderDAO = new OrderDAO();
 
     @Override
@@ -30,10 +29,12 @@ public class SellerCenterServlet extends HttpServlet {
                          HttpServletResponse response)
             throws ServletException, IOException {
 
+        // Kiểm tra đăng nhập
         HttpSession session = request.getSession(false);
 
         if (session == null
                 || !(session.getAttribute("user") instanceof User)) {
+
             response.sendRedirect(
                     request.getContextPath() + "/login"
             );
@@ -42,14 +43,10 @@ public class SellerCenterServlet extends HttpServlet {
 
         User user = (User) session.getAttribute("user");
 
-// Lấy bài đăng của người bán hiện tại
-        List<Listing> sellerListings =
-                listingDAO.getListingsBySellerId(user.getId());
-
-        request.setAttribute("sellerListings", sellerListings);
-
+        // Nhận thông tin tìm kiếm và lọc
         String keyword = request.getParameter("keyword");
         String status = request.getParameter("status");
+
         String startDateParam = request.getParameter("startDate");
         String endDateParam = request.getParameter("endDate");
 
@@ -57,21 +54,49 @@ public class SellerCenterServlet extends HttpServlet {
             LocalDate startDate = null;
             LocalDate endDate = null;
 
-            if (startDateParam != null && !startDateParam.isBlank()) {
-                startDate = LocalDate.parse(startDateParam);
-            }
+            // Kiểm tra khoảng thời gian
+            boolean hasStartDate = startDateParam != null
+                    && !startDateParam.isBlank();
 
-            if (endDateParam != null && !endDateParam.isBlank()) {
-                endDate = LocalDate.parse(endDateParam);
-            }
+            boolean hasEndDate = endDateParam != null
+                    && !endDateParam.isBlank();
 
-            if (startDate != null && endDate != null
-                    && startDate.isAfter(endDate)) {
+            if (hasStartDate != hasEndDate) {
                 request.setAttribute(
                         "orderError",
-                        "Ngày bắt đầu không được sau ngày kết thúc."
+                        "Vui lòng chọn đủ ngày bắt đầu và kết thúc."
                 );
+
+                request.setAttribute(
+                        "sellerOrders",
+                        Collections.emptyList()
+                );
+
             } else {
+                if (hasStartDate) {
+                    startDate = LocalDate.parse(startDateParam);
+                    endDate = LocalDate.parse(endDateParam);
+
+                    if (startDate.isAfter(endDate)) {
+                        request.setAttribute(
+                                "orderError",
+                                "Ngày bắt đầu không được sau ngày kết thúc."
+                        );
+
+                        request.setAttribute(
+                                "sellerOrders",
+                                Collections.emptyList()
+                        );
+
+                        request.getRequestDispatcher(
+                                "/SellerCenterOrdersManager.jsp"
+                        ).forward(request, response);
+
+                        return;
+                    }
+                }
+
+                // Lấy đơn hàng của người bán hiện tại
                 List<Order> sellerOrders = orderDAO.getOrdersBySellerId(
                         user.getId(),
                         keyword,
@@ -88,13 +113,21 @@ public class SellerCenterServlet extends HttpServlet {
                     "orderError",
                     "Ngày lọc không hợp lệ."
             );
+
+            request.setAttribute(
+                    "sellerOrders",
+                    Collections.emptyList()
+            );
+
         } catch (SQLException e) {
             throw new ServletException(
-                    "Không thể tải danh sách đơn bán.", e
+                    "Không thể tải danh sách đơn hàng.",
+                    e
             );
         }
 
-        request.getRequestDispatcher("/SellerCenter.jsp")
-                .forward(request, response);
+        request.getRequestDispatcher(
+                "/SellerCenterOrdersManager.jsp"
+        ).forward(request, response);
     }
 }
