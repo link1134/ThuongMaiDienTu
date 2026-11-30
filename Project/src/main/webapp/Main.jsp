@@ -175,7 +175,17 @@
                                     <c:out value="${product.title}"/>
                                 </h3>
                                 <span class="product-overall-rate">
-                                    Đánh giá chung <h5 class="positive-rate">Tích cực (120 đánh giá/bình luận)</h5>
+                                    Đánh giá chung
+                                    <h5 class="${product.overallSentimentCssClass}">
+                                        <c:choose>
+                                            <c:when test="${product.totalComments gt 0}">
+                                                ${product.overallSentimentLabel} (${product.totalComments} đánh giá/bình luận)
+                                            </c:when>
+                                            <c:otherwise>
+                                                Chưa có đánh giá
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </h5>
                                 </span>
                                 <div class="product-price">
                                     <span>Giá niêm yết</span>

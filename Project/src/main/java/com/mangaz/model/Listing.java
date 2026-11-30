@@ -27,6 +27,10 @@ public class Listing {
     private String imageUrl;
     private List<Tag> tags = new ArrayList<>();
 
+    //Đánh giá chung sản phẩm
+    private int totalComments = 0;
+    private String overallSentimentLabel = "Chưa có đánh giá";
+    private String overallSentimentCssClass = "neutral-rate";
 
     public Listing() {
     }
@@ -165,6 +169,30 @@ public class Listing {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public int getTotalComments() {
+        return totalComments;
+    }
+
+    public void setTotalComments(int totalComments) {
+        this.totalComments = totalComments;
+    }
+
+    public String getOverallSentimentLabel() {
+        return overallSentimentLabel;
+    }
+
+    public void setOverallSentimentLabel(String overallSentimentLabel) {
+        this.overallSentimentLabel = overallSentimentLabel;
+    }
+
+    public String getOverallSentimentCssClass() {
+        return overallSentimentCssClass;
+    }
+
+    public void setOverallSentimentCssClass(String overallSentimentCssClass) {
+        this.overallSentimentCssClass = overallSentimentCssClass;
     }
 }
 

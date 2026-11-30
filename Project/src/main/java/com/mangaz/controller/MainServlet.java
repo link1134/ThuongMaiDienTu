@@ -1,5 +1,6 @@
 package com.mangaz.controller;
 
+import com.mangaz.dao.CommentDAO;
 import com.mangaz.dao.ListingDAO;
 import com.mangaz.dao.TagDAO;
 import com.mangaz.model.Listing;
@@ -28,6 +29,7 @@ public class MainServlet extends HttpServlet {
     private final ListingDAO listingDAO = new ListingDAO();
     private final TagDAO tagDAO = new TagDAO();
     private final FavoriteDAO favoriteDAO = new FavoriteDAO();
+    private final CommentDAO commentDAO = new CommentDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -50,6 +52,8 @@ public class MainServlet extends HttpServlet {
                     product.setTags(tags);
                 }
             }
+            // Tổng hợp cảm xúc bình luận cho từng sản phẩm
+            commentDAO.populateSentimentSummary(products);
             // Lấy danh sách sản phẩm yêu thích của người dùng
             Set<Integer> favoriteIds = new HashSet<>();
             int favoriteCount = 0;
