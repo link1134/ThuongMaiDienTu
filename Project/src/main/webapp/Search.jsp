@@ -47,55 +47,80 @@
     <div class="product-filter-bar">
         <!-- Các tab loại bài đăng -->
         <div class="filter-tabs">
-
             <button type="button"
                     class="filter-tab ${selectedType eq 'All' ? 'active' : ''}"
                     data-type="All">
-                Tất cả (<c:out value="${allCount}"/>)
+                Tất cả (<span id="count-all"><c:out value="${allCount}"/></span>)
             </button>
 
             <button type="button"
                     class="filter-tab ${selectedType eq 'Sale' ? 'active' : ''}"
                     data-type="Sale">
-                Mua ngay (<c:out value="${saleCount}"/>)
+                Mua ngay (<span id="count-sale"><c:out value="${saleCount}"/></span>)
             </button>
 
             <button type="button"
                     class="filter-tab ${selectedType eq 'Auction' ? 'active' : ''}"
                     data-type="Auction">
-                Đấu giá (<c:out value="${auctionCount}"/>)
+                Đấu giá (<span id="count-auction"><c:out value="${auctionCount}"/></span>)
             </button>
         </div>
+
         <div class="filter-divider"></div>
-        <!-- Các bộ lọc -->
+
+        <!-- Các bộ lọc động -->
         <div class="filter-options">
-            <button class="filter-select">
-                Thể loại
-                <span class="chevron"></span>
-            </button>
-            <button class="filter-select">
-                Tình trạng sách
-                <span class="chevron"></span>
-            </button>
-            <button class="filter-select">
-                Khoảng giá
-                <span class="chevron"></span>
-            </button>
-            <button class="filter-select">
-                Nhà xuất bản
-                <span class="chevron"></span>
+            <select id="filter-genre" class="filter-select ${not empty selectedTagId ? 'has-value' : ''}" aria-label="Thể loại">
+                <option value="">Thể loại</option>
+                <c:forEach var="tag" items="${availableTags}">
+                    <option value="${tag.tagId}" ${selectedTagId eq tag.tagId ? 'selected' : ''}>
+                        <c:out value="${tag.tagName}"/>
+                    </option>
+                </c:forEach>
+            </select>
+
+            <select id="filter-condition" class="filter-select ${not empty selectedCondition ? 'has-value' : ''}" aria-label="Tình trạng sách">
+                <option value="">Tình trạng sách</option>
+                <c:forEach var="cond" items="${availableConditions}">
+                    <option value="<c:out value='${cond}'/>" ${selectedCondition eq cond ? 'selected' : ''}>
+                        <c:out value="${cond}"/>
+                    </option>
+                </c:forEach>
+            </select>
+
+            <select id="filter-price" class="filter-select ${not empty selectedPriceRange ? 'has-value' : ''}" aria-label="Khoảng giá">
+                <option value="">Khoảng giá</option>
+                <option value="under-50k" ${selectedPriceRange eq 'under-50k' ? 'selected' : ''}>Dưới 50.000đ</option>
+                <option value="50k-100k" ${selectedPriceRange eq '50k-100k' ? 'selected' : ''}>50.000đ - 100.000đ</option>
+                <option value="100k-300k" ${selectedPriceRange eq '100k-300k' ? 'selected' : ''}>100.000đ - 300.000đ</option>
+                <option value="over-300k" ${selectedPriceRange eq 'over-300k' ? 'selected' : ''}>Trên 300.000đ</option>
+            </select>
+
+            <select id="filter-publisher" class="filter-select ${not empty selectedPublisher ? 'has-value' : ''}" aria-label="Nhà xuất bản">
+                <option value="">Nhà xuất bản</option>
+                <c:forEach var="pub" items="${availablePublishers}">
+                    <option value="<c:out value='${pub}'/>" ${selectedPublisher eq pub ? 'selected' : ''}>
+                        <c:out value="${pub}"/>
+                    </option>
+                </c:forEach>
+            </select>
+
+            <button type="button" id="reset-filters-btn" class="filter-reset-btn" style="display: none;">
+                Xóa lọc
             </button>
         </div>
+
         <!-- Sắp xếp -->
         <div class="filter-sort">
             <span class="sort-label">Sắp xếp theo:</span>
-
-            <button class="sort-select">
-                Phổ biến nhất
-                <span class="chevron"></span>
-            </button>
+            <select id="filter-sort" class="sort-select" aria-label="Sắp xếp theo">
+                <option value="popular" ${selectedSort eq 'popular' ? 'selected' : ''}>Phổ biến nhất</option>
+                <option value="newest" ${selectedSort eq 'newest' ? 'selected' : ''}>Mới nhất</option>
+                <option value="price-asc" ${selectedSort eq 'price-asc' ? 'selected' : ''}>Giá: Thấp đến cao</option>
+                <option value="price-desc" ${selectedSort eq 'price-desc' ? 'selected' : ''}>Giá: Cao đến thấp</option>
+                <option value="best-rated" ${selectedSort eq 'best-rated' ? 'selected' : ''}>Đánh giá tốt nhất</option>
+            </select>
         </div>
-
     </div>
 
     <!-- Khu vực chứa danh sách sản phẩm -->
@@ -303,65 +328,145 @@
        id="search-keyword"
        value="<c:out value='${keyword}'/>">
 <script>
-    const searchUrl = '${pageContext.request.contextPath}/search';
+    const contextPath = '${pageContext.request.contextPath}';
+    const searchUrl = contextPath + '/search';
 
-    document.querySelectorAll(".filter-tab").forEach(button => {
-        button.addEventListener("click", async function () {
+    const genreSelect = document.getElementById('filter-genre');
+    const conditionSelect = document.getElementById('filter-condition');
+    const priceSelect = document.getElementById('filter-price');
+    const publisherSelect = document.getElementById('filter-publisher');
+    const sortSelect = document.getElementById('filter-sort');
+    const resetBtn = document.getElementById('reset-filters-btn');
 
-            const selectedType = this.dataset.type;
-            const keywordElement = document.getElementById("search-keyword");
-            const keyword = keywordElement.value;
+    function syncFilterHighlight() {
+        const filterSelects = [genreSelect, conditionSelect, priceSelect, publisherSelect];
+        let hasActiveFilter = false;
 
-            // Đánh dấu tab đang chọn
-            document.querySelectorAll(".filter-tab").forEach(tab => {
-                tab.classList.remove("active");
-            });
+        filterSelects.forEach(sel => {
+            if (!sel) return;
+            const active = sel.value !== '';
+            sel.classList.toggle('has-value', active);
+            if (active) hasActiveFilter = true;
+        });
 
-            this.classList.add("active");
+        if (resetBtn) {
+            resetBtn.style.display = hasActiveFilter ? 'inline-block' : 'none';
+        }
+    }
 
-            const resultsContainer =
-                document.getElementById("search-results-content");
+    async function fetchFilteredResults() {
+        const activeTab = document.querySelector('.filter-tab.active');
+        const selectedType = activeTab ? activeTab.dataset.type : 'All';
+        const keyword = document.getElementById('search-keyword').value;
 
-            resultsContainer.style.opacity = "0.5";
+        syncFilterHighlight();
 
-            try {
-                const params = new URLSearchParams({
-                    keyword: keyword,
-                    type: selectedType,
-                    partial: "true"
-                });
+        const queryParams = new URLSearchParams({
+            keyword: keyword,
+            type: selectedType,
+            tagId: genreSelect.value,
+            condition: conditionSelect.value,
+            priceRange: priceSelect.value,
+            publisher: publisherSelect.value,
+            sort: sortSelect.value
+        });
 
+        // Cập nhật URL trình duyệt để giữ trạng thái khi F5
+        window.history.replaceState(null, '', searchUrl + '?' + queryParams.toString());
 
-                const response = await fetch(searchUrl + "?" + params.toString());
+        queryParams.set('partial', 'true');
 
-                const html = await response.text();
+        const resultsContainer = document.getElementById('search-results-content');
+        resultsContainer.style.opacity = '0.5';
 
-                if (!response.ok) {
-                    console.error("HTTP status:", response.status);
-                    console.error("Response body:", html);
-                    throw new Error("Server trả về HTTP " + response.status);
-                }
+        try {
+            const response = await fetch(searchUrl + '?' + queryParams.toString());
+            const html = await response.text();
 
-                const parser = new DOMParser();
-                const documentResult = parser.parseFromString(html, "text/html");
-                const newContent = documentResult.querySelector(".search-results-content");
-
-                if (!newContent) {
-                    console.error("HTML server trả về:", html);
-                    throw new Error("Không tìm thấy .search-results-content trong response.");
-                }
-
-                resultsContainer.innerHTML = newContent.innerHTML;
-
-
-            } catch (error) {
-                console.error(error);
-                alert("Không thể tải kết quả. Vui lòng thử lại.");
-            } finally {
-                resultsContainer.style.opacity = "1";
+            if (!response.ok) {
+                throw new Error('Server trả về HTTP ' + response.status);
             }
+
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const newContent = doc.querySelector('.search-results-content');
+
+            if (!newContent) {
+                throw new Error('Không tìm thấy .search-results-content trong response.');
+            }
+
+            resultsContainer.innerHTML = newContent.innerHTML;
+
+            // Cập nhật lại số đếm trên 3 tab
+            if (newContent.dataset.allCount !== undefined) {
+                document.getElementById('count-all').textContent = newContent.dataset.allCount;
+                document.getElementById('count-sale').textContent = newContent.dataset.saleCount;
+                document.getElementById('count-auction').textContent = newContent.dataset.auctionCount;
+            }
+        } catch (error) {
+            console.error(error);
+            alert('Không thể tải kết quả lọc. Vui lòng thử lại.');
+        } finally {
+            resultsContainer.style.opacity = '1';
+        }
+    }
+
+    document.querySelectorAll('.filter-tab').forEach(button => {
+        button.addEventListener('click', function () {
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            this.classList.add('active');
+            fetchFilteredResults();
         });
     });
+
+    [genreSelect, conditionSelect, priceSelect, publisherSelect, sortSelect].forEach(selectEl => {
+        if (selectEl) {
+            selectEl.addEventListener('change', fetchFilteredResults);
+        }
+    });
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+            genreSelect.value = '';
+            conditionSelect.value = '';
+            priceSelect.value = '';
+            publisherSelect.value = '';
+            sortSelect.value = 'popular';
+            fetchFilteredResults();
+        });
+    }
+
+    // Event delegation cho nút lưu yêu thích (hoạt động cả sau khi AJAX reload danh sách)
+    document.addEventListener('click', async function (e) {
+        const button = e.target.closest('.bookmark-btn');
+        if (!button) return;
+
+        const listingId = button.dataset.listingId;
+        if (!listingId) return;
+
+        try {
+            const response = await fetch(contextPath + '/favorite/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ listingId: listingId })
+            });
+
+            if (response.status === 401) {
+                window.location.href = contextPath + '/login';
+                return;
+            }
+
+            const result = await response.json();
+            if (response.ok && result.success) {
+                button.classList.toggle('active', result.isFavorite);
+                button.setAttribute('aria-pressed', result.isFavorite);
+            }
+        } catch (err) {
+            console.error('Favorite error:', err);
+        }
+    });
+
+    syncFilterHighlight();
 </script>
 </body>
 

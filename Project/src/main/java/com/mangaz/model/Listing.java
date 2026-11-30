@@ -33,6 +33,8 @@ public class Listing {
     private String overallSentimentLabel = "Chưa có đánh giá";
     private String overallSentimentCssClass = "neutral-rate";
 
+    private String condition;
+
     public Listing() {
     }
 
@@ -205,6 +207,13 @@ public class Listing {
                 .multiply(BigDecimal.valueOf(100))
                 .divide(originalPrice, 0, RoundingMode.HALF_UP)
                 .intValue();
+    }
+    public String getCondition() {
+        return condition;
+    }
+
+    public void setCondition(String condition) {
+        this.condition = condition;
     }
 }
 

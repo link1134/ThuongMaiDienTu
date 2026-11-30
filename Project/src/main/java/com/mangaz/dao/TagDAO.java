@@ -63,4 +63,27 @@ public class TagDAO {
 
         return tagsByListing;
     }
+    public List<Tag> getAllTags() throws SQLException {
+        List<Tag> tags = new ArrayList<>();
+        String sql = """
+            SELECT TagId, TagName, Slug, TagType
+            FROM dbo.Tags
+            ORDER BY TagName ASC
+            """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                Tag tag = new Tag();
+                tag.setTagId(rs.getInt("TagId"));
+                tag.setTagName(rs.getString("TagName"));
+                tag.setSlug(rs.getString("Slug"));
+                tag.setTagType(rs.getString("TagType"));
+                tags.add(tag);
+            }
+        }
+        return tags;
+    }
 }

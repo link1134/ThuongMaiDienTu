@@ -11,7 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ListingDAO {
-
+    private static final String LISTING_ATTR_TABLE = "dbo.ListingAttributeValues";
+    private static final String LISTING_ATTR_VALUE_COL = "ValueText";
     public List<Listing> searchByTitle(String keyword) throws SQLException {
         return searchByTitle(keyword, "All");
     }
@@ -311,5 +312,279 @@ public class ListingDAO {
         }
 
         return listings;
+    }
+    public List<Listing> searchListings(
+            String keyword,
+            String type,
+            Integer tagId,
+            String condition,
+            String priceRange,
+            String publisher,
+            String sort) throws SQLException {
+
+        List<Listing> listings = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
+
+        String trimmedKeyword = keyword == null ? "" : keyword.trim();
+        String sortMode = sort == null ? "popular" : sort.trim().toLowerCase();
+
+        StringBuilder sql = new StringBuilder("""
+            SELECT
+                l.ListingId,
+                l.ListingCode,
+                l.SellerId,
+                l.ProductTypeId,
+                l.Title,
+                l.Description,
+                l.ShortDescription,
+                l.Price,
+                l.OriginalPrice,
+                l.Quantity,
+                l.ListingType,
+                l.Status,
+                l.CreatedAt,
+                l.UpdatedAt,
+                pt.ProductTypeName,
+                (
+                    SELECT TOP 1 li.ImageUrl
+                    FROM dbo.ListingImages li
+                    WHERE li.ListingId = l.ListingId
+                    ORDER BY li.IsPrimary DESC, li.DisplayOrder ASC
+                ) AS ImageUrl
+            FROM dbo.Listings l
+            JOIN dbo.ProductType pt
+                ON l.ProductTypeId = pt.ProductTypeId
+            """);
+
+        if ("best-rated".equals(sortMode)) {
+            sql.append("""
+                LEFT JOIN (
+                    SELECT ListingId,
+                           COUNT(*) AS TotalComments,
+                           SUM(CASE WHEN UPPER(LTRIM(RTRIM(Sentiment))) IN ('POSITIVE', 'POS') THEN 1 ELSE 0 END) AS PositiveCount,
+                           SUM(CASE WHEN UPPER(LTRIM(RTRIM(Sentiment))) IN ('NEGATIVE', 'NEG') THEN 1 ELSE 0 END) AS NegativeCount
+                    FROM dbo.ListingComments
+                    GROUP BY ListingId
+                ) cs ON cs.ListingId = l.ListingId
+                """);
+        }
+
+        sql.append(" WHERE l.Status = 'Active' ");
+
+        appendFilterClauses(sql, params, trimmedKeyword, type, tagId, condition, priceRange, publisher);
+
+        switch (sortMode) {
+            case "newest" -> sql.append(" ORDER BY l.CreatedAt DESC, l.ListingId DESC ");
+            case "price-asc" -> sql.append(" ORDER BY l.Price ASC, l.CreatedAt DESC ");
+            case "price-desc" -> sql.append(" ORDER BY l.Price DESC, l.CreatedAt DESC ");
+            case "best-rated" -> sql.append("""
+                ORDER BY
+                    (COALESCE(cs.PositiveCount, 0) - COALESCE(cs.NegativeCount, 0)) DESC,
+                    CASE WHEN COALESCE(cs.TotalComments, 0) > 0
+                         THEN CAST(cs.PositiveCount AS FLOAT) / cs.TotalComments
+                         ELSE 0 END DESC,
+                    l.CreatedAt DESC
+                """);
+            default -> {
+                sql.append("""
+                    ORDER BY
+                        CASE
+                            WHEN ? <> '' AND l.Title = ? THEN 0
+                            WHEN ? <> '' AND l.Title LIKE ? THEN 1
+                            ELSE 2
+                        END,
+                        l.CreatedAt DESC,
+                        l.ListingId DESC
+                    """);
+                params.add(trimmedKeyword);
+                params.add(trimmedKeyword);
+                params.add(trimmedKeyword);
+                params.add(trimmedKeyword + "%");
+            }
+        }
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < params.size(); i++) {
+                statement.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    listings.add(mapListing(rs));
+                }
+            }
+        }
+
+        return listings;
+    }
+
+    public Map<String, Integer> getSearchCounts(
+            String keyword,
+            Integer tagId,
+            String condition,
+            String priceRange,
+            String publisher) throws SQLException {
+
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        List<Object> params = new ArrayList<>();
+        String trimmedKeyword = keyword == null ? "" : keyword.trim();
+
+        StringBuilder sql = new StringBuilder("""
+            SELECT
+                COUNT(*) AS AllCount,
+                COALESCE(SUM(CASE WHEN l.ListingType = 'Auction' THEN 1 ELSE 0 END), 0) AS AuctionCount,
+                COALESCE(SUM(CASE WHEN l.ListingType = 'Sale' THEN 1 ELSE 0 END), 0) AS SaleCount
+            FROM dbo.Listings l
+            WHERE l.Status = 'Active'
+            """);
+
+        // Truyền "All" cho type để đếm đủ cả 3 tab theo bộ lọc hiện hành
+        appendFilterClauses(sql, params, trimmedKeyword, "All", tagId, condition, priceRange, publisher);
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < params.size(); i++) {
+                statement.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    counts.put("All", rs.getInt("AllCount"));
+                    counts.put("Auction", rs.getInt("AuctionCount"));
+                    counts.put("Sale", rs.getInt("SaleCount"));
+                }
+            }
+        }
+
+        return counts;
+    }
+
+    private void appendFilterClauses(
+            StringBuilder sql,
+            List<Object> params,
+            String trimmedKeyword,
+            String type,
+            Integer tagId,
+            String condition,
+            String priceRange,
+            String publisher) {
+
+        if (!trimmedKeyword.isEmpty()) {
+            sql.append(" AND l.Title LIKE ? ");
+            params.add("%" + trimmedKeyword + "%");
+        }
+
+        if ("Auction".equals(type)) {
+            sql.append(" AND l.ListingType = 'Auction' ");
+        } else if ("Sale".equals(type)) {
+            sql.append(" AND l.ListingType = 'Sale' ");
+        }
+
+        if (tagId != null && tagId > 0) {
+            sql.append("""
+                 AND EXISTS (
+                    SELECT 1
+                    FROM dbo.ListingTags lt
+                    WHERE lt.ListingId = l.ListingId
+                      AND lt.TagId = ?
+                 )
+                """);
+            params.add(tagId);
+        }
+
+        if (condition != null && !condition.isBlank()) {
+            sql.append(" AND EXISTS ( ")
+                    .append(" SELECT 1 FROM ").append(LISTING_ATTR_TABLE).append(" lav ")
+                    .append(" JOIN dbo.AttributeDefinitions ad ON lav.AttributeId = ad.AttributeId ")
+                    .append(" WHERE lav.ListingId = l.ListingId ")
+                    .append("   AND ad.AttributeName LIKE N'%Tình trạng%' ")
+                    .append("   AND LTRIM(RTRIM(lav.").append(LISTING_ATTR_VALUE_COL).append(")) = ? ")
+                    .append(" ) ");
+            params.add(condition.trim());
+        }
+
+        if (publisher != null && !publisher.isBlank()) {
+            sql.append(" AND EXISTS ( ")
+                    .append(" SELECT 1 FROM ").append(LISTING_ATTR_TABLE).append(" lav ")
+                    .append(" JOIN dbo.AttributeDefinitions ad ON lav.AttributeId = ad.AttributeId ")
+                    .append(" WHERE lav.ListingId = l.ListingId ")
+                    .append("   AND ad.AttributeName LIKE N'%Nhà xuất bản%' ")
+                    .append("   AND LTRIM(RTRIM(lav.").append(LISTING_ATTR_VALUE_COL).append(")) = ? ")
+                    .append(" ) ");
+            params.add(publisher.trim());
+        }
+
+        if (priceRange != null && !priceRange.isBlank()) {
+            switch (priceRange.trim().toLowerCase()) {
+                case "under-50k" -> sql.append(" AND l.Price < 50000 ");
+                case "50k-100k" -> sql.append(" AND l.Price >= 50000 AND l.Price <= 100000 ");
+                case "100k-300k" -> sql.append(" AND l.Price > 100000 AND l.Price <= 300000 ");
+                case "over-300k" -> sql.append(" AND l.Price > 300000 ");
+            }
+        }
+    }
+
+    public List<String> getDistinctAttributeValues(String attributeNamePattern) throws SQLException {
+        List<String> values = new ArrayList<>();
+        String sql = "SELECT DISTINCT LTRIM(RTRIM(lav." + LISTING_ATTR_VALUE_COL + ")) AS AttrVal "
+                + "FROM " + LISTING_ATTR_TABLE + " lav "
+                + "JOIN dbo.AttributeDefinitions ad ON lav.AttributeId = ad.AttributeId "
+                + "JOIN dbo.Listings l ON lav.ListingId = l.ListingId "
+                + "WHERE l.Status = 'Active' "
+                + "  AND ad.AttributeName LIKE ? "
+                + "  AND lav." + LISTING_ATTR_VALUE_COL + " IS NOT NULL "
+                + "  AND LTRIM(RTRIM(lav." + LISTING_ATTR_VALUE_COL + ")) <> N'' "
+                + "ORDER BY AttrVal ASC";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, attributeNamePattern);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    values.add(rs.getString("AttrVal"));
+                }
+            }
+        }
+        return values;
+    }
+
+    public void populateListingConditions(List<Listing> listings) throws SQLException {
+        if (listings == null || listings.isEmpty()) {
+            return;
+        }
+        StringBuilder placeholders = new StringBuilder();
+        for (int i = 0; i < listings.size(); i++) {
+            if (i > 0) placeholders.append(", ");
+            placeholders.append("?");
+        }
+
+        String sql = "SELECT lav.ListingId, LTRIM(RTRIM(lav." + LISTING_ATTR_VALUE_COL + ")) AS ConditionVal "
+                + "FROM " + LISTING_ATTR_TABLE + " lav "
+                + "JOIN dbo.AttributeDefinitions ad ON lav.AttributeId = ad.AttributeId "
+                + "WHERE ad.AttributeName LIKE N'%Tình trạng%' "
+                + "  AND lav.ListingId IN (" + placeholders + ")";
+
+        Map<Integer, String> conditionMap = new LinkedHashMap<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < listings.size(); i++) {
+                ps.setInt(i + 1, listings.get(i).getListingId());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    conditionMap.put(rs.getInt("ListingId"), rs.getString("ConditionVal"));
+                }
+            }
+        }
+
+        for (Listing item : listings) {
+            String cond = conditionMap.get(item.getListingId());
+            if (cond != null && !cond.isBlank()) {
+                item.setCondition(cond);
+            }
+        }
     }
 }
