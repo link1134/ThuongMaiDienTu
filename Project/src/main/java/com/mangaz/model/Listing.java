@@ -2,6 +2,7 @@
 package com.mangaz.model;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -193,6 +194,17 @@ public class Listing {
 
     public void setOverallSentimentCssClass(String overallSentimentCssClass) {
         this.overallSentimentCssClass = overallSentimentCssClass;
+    }
+    public int getDiscountPercent() {
+        if (originalPrice == null || price == null
+                || originalPrice.compareTo(BigDecimal.ZERO) <= 0
+                || originalPrice.compareTo(price) <= 0) {
+            return 0;
+        }
+        return originalPrice.subtract(price)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(originalPrice, 0, RoundingMode.HALF_UP)
+                .intValue();
     }
 }
 

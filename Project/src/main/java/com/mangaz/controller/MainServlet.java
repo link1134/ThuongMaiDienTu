@@ -38,8 +38,15 @@ public class MainServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
 
+        String rawTab = req.getParameter("tab");
+        String activeTab = switch (rawTab == null ? "" : rawTab.trim().toLowerCase()) {
+            case "best-rated" -> "best-rated";
+//            case "on-sale" -> "on-sale";
+            default -> "latest";
+        };
+
         try {
-            List<Listing> products = listingDAO.getLatestListings();
+            List<Listing> products = listingDAO.getHomeListings(activeTab);
             List<Integer> listingIds = new ArrayList<>();
             for (Listing product : products) {
                 listingIds.add(product.getListingId());
@@ -67,6 +74,7 @@ public class MainServlet extends HttpServlet {
                 favoriteIds = favoriteDAO.getFavoriteListingIds(user.getId());
                 favoriteCount = favoriteIds.size();
             }
+            req.setAttribute("activeTab", activeTab);
             req.setAttribute("products", products);
             req.setAttribute("favoriteIds", favoriteIds);
             req.setAttribute("favoriteCount", favoriteCount);

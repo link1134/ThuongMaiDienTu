@@ -1690,3 +1690,37 @@ a.buy-btn {
 .neutral-rate{
     color: #64748B !important;
 }
+a.category-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.product-price-values {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.product-original-price-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.product-original-price {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.product-discount-badge {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: #fee2e2;
+    color: #dc2626 !important;
+    font-size: 11px !important;
+    font-weight: 700;
+}

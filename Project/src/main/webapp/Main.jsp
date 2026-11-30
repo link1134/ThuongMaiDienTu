@@ -91,16 +91,23 @@
             </div>
         </div>
     </section> <!-- Featured Products Grid & Tabs -->
-    <section class="products-showcase-section"> <!-- Filter Tabs -->
+    <section id="featured-products" class="products-showcase-section"> <!-- Filter Tabs -->
         <%--        <h2 class="display-section-title">Sản phẩm mới nhất</h2>--%>
 
         <div class="category-tabs-bar">
-            <!-- Giữ các tab hiện tại nếu bạn vẫn muốn sử dụng -->
-            <button class="category-tab-btn active-tab" type="button">
+            <a href="${pageContext.request.contextPath}/main?tab=latest#featured-products"
+               class="category-tab-btn ${empty activeTab or activeTab eq 'latest' ? 'active-tab' : ''}">
                 Mới nhất
-            </button>
-            <button class="category-tab-btn" type="button">Đánh giá tốt nhất</button>
-            <button class="category-tab-btn" type="button">Giá tốt nhất</button>
+            </a>
+            <a href="${pageContext.request.contextPath}/main?tab=best-rated#featured-products"
+               class="category-tab-btn ${activeTab eq 'best-rated' ? 'active-tab' : ''}">
+                Đánh giá tốt nhất
+            </a>
+<%--            <a href="${pageContext.request.contextPath}/main?tab=on-sale#featured-products"--%>
+<%--               class="category-tab-btn ${activeTab eq 'on-sale' ? 'active-tab' : ''}">--%>
+<%--                Đang giảm giá--%>
+<%--            </a>--%>
+
 <%--            <button class="category-tab-btn" type="button">AMAKstore</button>--%>
 <%--            <button class="category-tab-btn" type="button">FAHASA</button>--%>
         </div><!-- 9 Product Cards Grid -->
@@ -219,8 +226,8 @@
 
                 <c:otherwise>
                     <div class="search-empty-state">
-                        <h3>Chưa có sản phẩm</h3>
-                        <p>Hiện tại chưa có bài đăng nào được đăng bán.</p>
+                        <h3>Chưa có sản phẩm phù hợp</h3>
+                        <p>${activeTab eq 'best-rated' ? 'Hiện tại chưa có sản phẩm nào đạt đánh giá tích cực.' : 'Hiện tại chưa có bài đăng nào được đăng bán.'}</p>
                     </div>
                 </c:otherwise>
             </c:choose>
