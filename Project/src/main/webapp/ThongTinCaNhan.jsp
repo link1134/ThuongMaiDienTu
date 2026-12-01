@@ -369,8 +369,10 @@
                                                 <c:forEach var="detail" items="${order.details}">
                                                     <div class="order-modal-product">
 
-                                                        <img src="${detail.productImageUrl}"
-                                                             alt="Ảnh sản phẩm">
+                                                        <img src="${pageContext.request.contextPath}${detail.productImageUrl}"
+                                                             alt="<c:out value='${detail.productTitle}'/>"
+                                                             onerror="this.src='https://picsum.photos/200/300'">
+                                                        <span class="order-product-quantity">x${detail.quantity}</span>
 
                                                         <div class="order-modal-product-info">
                                                             <strong>
@@ -1043,7 +1045,23 @@
 
     </form>
 </dialog>
+<!-- Popup xem chi tiết đơn hàng -->
+<dialog id="orderDetailDialog" class="order-detail-dialog">
+    <div class="od-modal-shell">
+        <div class="od-modal-topbar">
+            <h3>Chi tiết đơn hàng</h3>
+            <button type="button" id="closeOrderDetailTop" class="od-close-icon" aria-label="Đóng">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
 
+        <div id="orderDetailBody" class="od-modal-body"></div>
+
+        <div class="od-modal-footer">
+            <button type="button" id="closeOrderDetailBtn" class="btn-order">Đóng</button>
+        </div>
+    </div>
+</dialog>
 <style>
     #cancelOrderDialog::backdrop {
         background: rgba(0, 0, 0, 0.5);
@@ -1400,6 +1418,52 @@
                 }
             });
         }
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const detailDialog = document.getElementById("orderDetailDialog");
+        const detailBody = document.getElementById("orderDetailBody");
+        const closeTopBtn = document.getElementById("closeOrderDetailTop");
+        const closeBottomBtn = document.getElementById("closeOrderDetailBtn");
+
+        if (!detailDialog || !detailBody) return;
+
+        // Mở popup khi bấm nút "Xem chi tiết" trên từng card đơn hàng
+        document.addEventListener("click", function (event) {
+            const detailBtn = event.target.closest(".btn-order-detail");
+            if (!detailBtn) return;
+
+            const orderCard = detailBtn.closest(".order-card");
+            const template = orderCard ? orderCard.querySelector(".order-detail-template") : null;
+            if (!template) return;
+
+            detailBody.innerHTML = "";
+            detailBody.appendChild(template.content.cloneNode(true));
+            detailDialog.showModal();
+        });
+
+        function closeDetailDialog() {
+            if (detailDialog.open) {
+                detailDialog.close();
+            }
+        }
+
+        if (closeTopBtn) closeTopBtn.addEventListener("click", closeDetailDialog);
+        if (closeBottomBtn) closeBottomBtn.addEventListener("click", closeDetailDialog);
+
+        // Đóng khi bấm ra ngoài khung dialog
+        detailDialog.addEventListener("click", function (event) {
+            const rect = detailDialog.getBoundingClientRect();
+            const isOutside =
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom;
+            if (isOutside) {
+                closeDetailDialog();
+            }
+        });
     });
 </script>
 </body>
