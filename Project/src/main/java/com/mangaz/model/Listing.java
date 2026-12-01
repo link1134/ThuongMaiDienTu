@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Listing {
-
+    private String sellerName;
     private int listingId;
     private String listingCode;
     private int sellerId;
@@ -27,14 +27,28 @@ public class Listing {
     private String productTypeName;
     private String imageUrl;
     private List<Tag> tags = new ArrayList<>();
-
+    private String createdAtText;
+    private List<ProductAttribute> productAttributes = new ArrayList<>();
     //Đánh giá chung sản phẩm
     private int totalComments = 0;
     private String overallSentimentLabel = "Chưa có đánh giá";
     private String overallSentimentCssClass = "neutral-rate";
 
     private String condition;
+    public String getSellerName() {
+        return sellerName;
+    }
 
+    public String getCreatedAtText() {
+        return createdAtText;
+    }
+
+    public void setCreatedAtText(String createdAtText) {
+        this.createdAtText = createdAtText;
+    }
+    public void setSellerName(String sellerName) {
+        this.sellerName = sellerName;
+    }
     public Listing() {
     }
 
@@ -214,6 +228,13 @@ public class Listing {
 
     public void setCondition(String condition) {
         this.condition = condition;
+    }
+    public List<ProductAttribute> getProductAttributes() {
+        return productAttributes;
+    }
+
+    public void setProductAttributes(List<ProductAttribute> productAttributes) {
+        this.productAttributes = productAttributes;
     }
 }
 

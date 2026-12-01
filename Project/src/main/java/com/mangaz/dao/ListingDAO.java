@@ -2,6 +2,7 @@
 package com.mangaz.dao;
 
 import com.mangaz.model.Listing;
+import com.mangaz.model.ProductAttribute;
 import com.mangaz.util.DBConnection;
 
 import java.sql.*;
@@ -773,5 +774,292 @@ public class ListingDAO {
         }
     }
 
+    public List<Listing> getAdminListings(
+            String listingType,
+            String status) throws SQLException {
 
+        List<Listing> listings = new ArrayList<>();
+
+        StringBuilder sql = new StringBuilder("""
+        SELECT
+            l.ListingId,
+            l.ListingCode,
+            l.SellerId,
+            l.ProductTypeId,
+            l.Title,
+            l.Description,
+            l.ShortDescription,
+            l.Price,
+            l.OriginalPrice,
+            l.Quantity,
+            l.ListingType,
+            l.Status,
+            l.CreatedAt,
+            l.UpdatedAt,
+
+            u.FullName AS SellerName,
+            pt.ProductTypeName,
+
+            CONVERT(VARCHAR(10), l.CreatedAt, 103) AS CreatedAtText,
+
+            (
+                SELECT TOP 1 li.ImageUrl
+                FROM dbo.ListingImages li
+                WHERE li.ListingId = l.ListingId
+                ORDER BY li.IsPrimary DESC, li.DisplayOrder ASC
+            ) AS ImageUrl
+
+        FROM dbo.Listings l
+
+        JOIN dbo.Users u
+            ON l.SellerId = u.Id
+
+        LEFT JOIN dbo.ProductType pt
+            ON l.ProductTypeId = pt.ProductTypeId
+
+        WHERE 1 = 1
+        """);
+
+        if ("Sale".equals(listingType)) {
+            sql.append(" AND l.ListingType = 'Sale' ");
+        } else if ("Auction".equals(listingType)) {
+            sql.append(" AND l.ListingType = 'Auction' ");
+        }
+
+        if ("Pending".equals(status)) {
+            sql.append(" AND l.Status = 'Pending' ");
+        }
+
+        sql.append("""
+        ORDER BY l.CreatedAt DESC, l.ListingId DESC
+        """);
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString());
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Listing listing = new Listing();
+
+                listing.setListingId(rs.getInt("ListingId"));
+                listing.setListingCode(rs.getString("ListingCode"));
+                listing.setSellerId(rs.getInt("SellerId"));
+                listing.setProductTypeId(rs.getInt("ProductTypeId"));
+
+                listing.setTitle(rs.getString("Title"));
+                listing.setDescription(rs.getString("Description"));
+                listing.setShortDescription(rs.getString("ShortDescription"));
+
+                listing.setPrice(rs.getBigDecimal("Price"));
+                listing.setOriginalPrice(rs.getBigDecimal("OriginalPrice"));
+                listing.setQuantity(rs.getInt("Quantity"));
+
+                listing.setListingType(rs.getString("ListingType"));
+                listing.setStatus(rs.getString("Status"));
+
+                Timestamp createdAt = rs.getTimestamp("CreatedAt");
+                if (createdAt != null) {
+                    listing.setCreatedAt(createdAt.toLocalDateTime());
+                }
+
+                Timestamp updatedAt = rs.getTimestamp("UpdatedAt");
+                if (updatedAt != null) {
+                    listing.setUpdatedAt(updatedAt.toLocalDateTime());
+                }
+
+                listing.setSellerName(rs.getString("SellerName"));
+                listing.setProductTypeName(rs.getString("ProductTypeName"));
+                listing.setCreatedAtText(rs.getString("CreatedAtText"));
+                listing.setImageUrl(rs.getString("ImageUrl"));
+
+                listings.add(listing);
+            }
+
+            // Lấy toàn bộ thuộc tính động của các bài đăng
+            populateAdminListingAttributes(conn, listings);
+        }
+
+        return listings;
+    }
+
+
+    /**
+     * Lấy thuộc tính động theo từng bài đăng.
+     * Sử dụng ProductTypeAttributes để xác định thuộc tính
+     * và ListingAttributeValues để lấy giá trị thực tế.
+     */
+    private void populateAdminListingAttributes(
+            Connection conn,
+            List<Listing> listings) throws SQLException {
+
+        if (listings == null || listings.isEmpty()) {
+            return;
+        }
+
+        StringBuilder placeholders = new StringBuilder();
+
+        for (int i = 0; i < listings.size(); i++) {
+            if (i > 0) {
+                placeholders.append(", ");
+            }
+            placeholders.append("?");
+        }
+
+        String sql = """
+        SELECT
+            l.ListingId,
+            ad.AttributeId,
+            ad.AttributeName,
+            ad.DataType,
+            ad.Unit,
+            ad.Description,
+            pta.IsRequired,
+            lav.ValueText
+
+        FROM dbo.Listings l
+
+        JOIN dbo.ProductTypeAttributes pta
+            ON l.ProductTypeId = pta.ProductTypeId
+
+        JOIN dbo.AttributeDefinitions ad
+            ON pta.AttributeId = ad.AttributeId
+
+        LEFT JOIN dbo.ListingAttributeValues lav
+            ON lav.ListingId = l.ListingId
+            AND lav.AttributeId = ad.AttributeId
+
+        WHERE l.ListingId IN (
+        """ + placeholders + """
+        )
+        AND ad.IsActive = 1
+
+        ORDER BY
+            l.ListingId,
+            pta.DisplayOrder,
+            ad.AttributeId
+        """;
+
+        Map<Integer, Listing> listingMap = new HashMap<>();
+
+        for (Listing listing : listings) {
+            listingMap.put(listing.getListingId(), listing);
+        }
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            for (int i = 0; i < listings.size(); i++) {
+                ps.setInt(i + 1, listings.get(i).getListingId());
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    int listingId = rs.getInt("ListingId");
+
+                    Listing listing = listingMap.get(listingId);
+
+                    if (listing == null) {
+                        continue;
+                    }
+
+                    ProductAttribute attribute = new ProductAttribute();
+
+                    attribute.setAttributeId(rs.getInt("AttributeId"));
+                    attribute.setAttributeName(rs.getString("AttributeName"));
+                    attribute.setDataType(rs.getString("DataType"));
+                    attribute.setUnit(rs.getString("Unit"));
+                    attribute.setDescription(rs.getString("Description"));
+                    attribute.setRequired(rs.getBoolean("IsRequired"));
+                    attribute.setValueText(rs.getString("ValueText"));
+
+                    listing.getProductAttributes().add(attribute);
+
+                    // Lấy tình trạng tổng thể nếu thuộc tính này tồn tại
+                    if ("Tình trạng tổng thể".equalsIgnoreCase(
+                            attribute.getAttributeName().trim())) {
+
+                        listing.setCondition(attribute.getValueText());
+                    }
+                }
+            }
+        }
+    }
+    public boolean rejectListing(int listingId) throws SQLException {
+
+        String sql = """
+        UPDATE dbo.Listings
+        SET Status = 'Rejected',
+            UpdatedAt = GETDATE()
+        WHERE ListingId = ?
+          AND Status = 'Pending'
+        """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, listingId);
+
+            return ps.executeUpdate() == 1;
+        }
+    }
+    public Map<String, Integer> getAdminListingStats()
+            throws SQLException {
+
+        Map<String, Integer> stats = new LinkedHashMap<>();
+
+        String sql = """
+        SELECT
+            COUNT(CASE
+                WHEN ListingType = 'Sale' THEN 1
+            END) AS TotalSaleListings,
+
+            COUNT(CASE
+                WHEN ListingType = 'Auction' THEN 1
+            END) AS TotalAuctionListings,
+
+            COUNT(CASE
+                WHEN Status = 'Pending' THEN 1
+            END) AS TotalNeedsApproval
+
+        FROM dbo.Listings
+        """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                stats.put("totalSaleListings",
+                        rs.getInt("TotalSaleListings"));
+
+                stats.put("totalAuctionListings",
+                        rs.getInt("TotalAuctionListings"));
+
+                stats.put("totalNeedsApproval",
+                        rs.getInt("TotalNeedsApproval"));
+            }
+        }
+
+        return stats;
+    }
+    public boolean approveListing(int listingId) throws SQLException {
+
+        String sql = """
+        UPDATE dbo.Listings
+        SET Status = 'Active',
+            UpdatedAt = GETDATE()
+        WHERE ListingId = ?
+          AND Status = 'Pending'
+        """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, listingId);
+
+            return ps.executeUpdate() == 1;
+        }
+    }
 }

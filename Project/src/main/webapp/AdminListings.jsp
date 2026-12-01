@@ -34,6 +34,19 @@
                     </p>
                 </div>
             </div>
+            <c:if test="${not empty sessionScope.listingMessage}">
+                <div class="alert alert-success">
+                        ${sessionScope.listingMessage}
+                </div>
+                <c:remove var="listingMessage" scope="session"/>
+            </c:if>
+
+            <c:if test="${not empty sessionScope.listingError}">
+                <div class="alert alert-danger">
+                        ${sessionScope.listingError}
+                </div>
+                <c:remove var="listingError" scope="session"/>
+            </c:if>
             <div class="admin-metrics-grid"> <!-- KPI 1 -->
                 <div class="metric-kpi-card">
                     <div class="metric-info-col"><span class="metric-kpi-label">Số lượng bài bán</span>
@@ -172,12 +185,10 @@
 
                                         <!-- Ngày đăng -->
                                         <td>
-                                <span class="master-count-val">
-                                    <fmt:formatDate value="${listing.createdAt}"
-                                                    pattern="dd/MM/yyyy"/>
-                                </span>
+    <span class="master-count-val">
+            ${listing.createdAtText}
+    </span>
                                         </td>
-
                                         <!-- Trạng thái -->
                                         <td class="col-status-fixed">
                                             <c:choose>

@@ -506,6 +506,7 @@ delete</span>
         </form>
     </div>
 </div>
+
 </body>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
