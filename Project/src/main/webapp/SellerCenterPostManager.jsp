@@ -224,7 +224,7 @@ delete</span>
         <!-- Nội dung có thanh cuộn -->
         <form id="createListingForm"
               action="${pageContext.request.contextPath}/seller/create-listing"
-              method="post">
+              method="post" enctype="multipart/form-data">
 
             <div class="popup-body">
 
@@ -512,6 +512,7 @@ delete</span>
         </form>
     </div>
 </div>
+
 </body>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
