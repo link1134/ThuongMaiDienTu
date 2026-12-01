@@ -63,8 +63,8 @@ public class ProductDAO {
                        Price, OriginalPrice, Quantity, ShortDescription
                 FROM Listings
                 WHERE ListingId = ?
-                  AND ListingType = 'Sale'
-                  AND Status = 'Active'
+                AND ListingType IN ('Sale', 'Auction')
+                AND Status IN ('Active', 'Sold')
                 """;
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
