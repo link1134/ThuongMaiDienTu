@@ -217,9 +217,9 @@ delete</span>
         </header>
 
         <!-- Nội dung có thanh cuộn -->
-        <form id="createListingForm"
-              action="${pageContext.request.contextPath}/seller/create-listing"
-              method="post">
+        <form action="${pageContext.request.contextPath}/seller/create-listing"
+              method="POST"
+              enctype="multipart/form-data">
 
             <div class="popup-body">
 

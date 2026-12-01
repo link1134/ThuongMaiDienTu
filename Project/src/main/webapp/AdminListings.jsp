@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/AdminListingManager.css">
 </head>
-</html>
+
 <body class="site-body">
 <main class="admin-page-container">
     <div class="admin-layout-grid">
@@ -145,9 +145,19 @@
                                         <!-- Tên bài đăng -->
                                         <td>
                                             <div class="category-name-cell">
-                                    <span class="category-primary-title">
-                                            ${listing.title}
-                                    </span>
+                                                <span class="category-primary-title">${listing.title}</span>
+                                                <c:choose>
+                                                    <c:when test="${listing.listingType == 'Auction'}">
+                                                        <span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#b45309;">
+                                                            Đấu giá (Bước giá: <fmt:formatNumber value="${listing.bidIncrement}" pattern="#,##0"/>₫)
+                                                        </span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; background:#e0e7ff; color:#3730a3;">
+                                                            Mua bán
+                                                        </span>
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </div>
                                         </td>
 
@@ -204,29 +214,33 @@
                                         <!-- Các chức năng -->
                                         <td>
                                             <div class="action-buttons-cell">
-                                                <button type="button"
-                                                        class="btn-row-action"
-                                                        title="Xem chi tiết">
-                                        <span class="material-symbols-outlined">
-                                            visibility
-                                        </span>
-                                                </button>
+                                                <a href="${pageContext.request.contextPath}/product-detail?id=${listing.listingId}"
+                                                   target="_blank"
+                                                   class="btn-row-action"
+                                                   title="Xem chi tiết">
+                                                    <span class="material-symbols-outlined">visibility</span>
+                                                </a>
 
-                                                <button type="button"
-                                                        class="btn-row-action"
-                                                        title="Duyệt bài đăng">
-                                        <span class="material-symbols-outlined">
-                                            check_circle
-                                        </span>
-                                                </button>
+                                                <c:if test="${listing.status == 'Pending'}">
+                                                    <form action="${pageContext.request.contextPath}/admin/orderListings"
+                                                          method="POST" style="display:inline; margin:0;">
+                                                        <input type="hidden" name="listingId" value="${listing.listingId}">
+                                                        <input type="hidden" name="action" value="approve">
+                                                        <button type="submit" class="btn-row-action" title="Duyệt bài đăng" style="color:#16a34a;">
+                                                            <span class="material-symbols-outlined">check_circle</span>
+                                                        </button>
+                                                    </form>
 
-                                                <button type="button"
-                                                        class="btn-row-action"
-                                                        title="Từ chối bài đăng">
-                                        <span class="material-symbols-outlined">
-                                            cancel
-                                        </span>
-                                                </button>
+                                                    <form action="${pageContext.request.contextPath}/admin/orderListings"
+                                                          method="POST" style="display:inline; margin:0;"
+                                                          onsubmit="return confirm('Xác nhận từ chối bài đăng này?');">
+                                                        <input type="hidden" name="listingId" value="${listing.listingId}">
+                                                        <input type="hidden" name="action" value="reject">
+                                                        <button type="submit" class="btn-row-action" title="Từ chối bài đăng" style="color:#dc2626;">
+                                                            <span class="material-symbols-outlined">cancel</span>
+                                                        </button>
+                                                    </form>
+                                                </c:if>
                                             </div>
                                         </td>
                                     </tr>
@@ -251,3 +265,4 @@
     </div>
 </main>
 </body>
+</html>
