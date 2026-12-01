@@ -340,7 +340,7 @@ public class AuctionDAO {
     public void settleExpiredAuctions() {
         String findExpiredSql = """
             SELECT a.AuctionId, a.ListingId, a.CurrentPrice, a.HighestBidderId,
-                   a.CurrentDepositAmount, l.Title
+                   a.CurrentDepositAmount, l.SellerId, l.Title
             FROM dbo.Auctions a WITH (UPDLOCK, READPAST)
             JOIN dbo.Listings l ON a.ListingId = l.ListingId
             WHERE a.AuctionStatus = N'Active'
@@ -457,6 +457,20 @@ public class AuctionDAO {
                             psDetail.setBigDecimal(3, remainingAmount);
                             psDetail.executeUpdate();
                         }
+                    }
+                    int sellerId = rs.getInt("SellerId");
+                    String listingTitle = rs.getString("Title");
+
+                    // Chuyển 10% tiền cọc của người thắng vào ví người bán
+                    if (depositPaid != null && depositPaid.compareTo(BigDecimal.ZERO) > 0) {
+                        adjustWalletBalance(
+                                conn,
+                                sellerId,
+                                auctionId,
+                                depositPaid,
+                                true,
+                                "Nhận tiền cọc 10% từ phiên đấu giá: " + listingTitle
+                        );
                     }
 
                     try (PreparedStatement psWinBid = conn.prepareStatement("""
