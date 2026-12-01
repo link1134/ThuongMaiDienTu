@@ -164,12 +164,7 @@
 
                                 <td class="listing-updated">
                                     <c:if test="${not empty listing.updatedAt}">
-                                        <fmt:parseDate value="${listing.updatedAt}"
-                                                       pattern="yyyy-MM-dd'T'HH:mm"
-                                                       var="updatedDate"
-                                                       type="both"/>
-                                        <fmt:formatDate value="${updatedDate}"
-                                                        pattern="dd/MM/yyyy HH:mm"/>
+                                        ${fn:replace(fn:substring(listing.updatedAt.toString(), 0, 16), 'T', ' ')}
                                     </c:if>
                                 </td>
                                 <td class="command-col">

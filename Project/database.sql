@@ -857,3 +857,53 @@ CREATE INDEX IX_Favorites_ListingId
 GO
 INSERT INTO dbo.Favorites (UserId, ListingId)
 VALUES (2, 1);
+USE MangaZ;
+GO
+
+-- 1. Tạo bảng lưu phiên đấu giá
+CREATE TABLE dbo.Auctions
+(
+    AuctionId            INT IDENTITY(1,1) PRIMARY KEY,
+    ListingId            INT            NOT NULL UNIQUE,
+    StartingPrice        DECIMAL(18, 2) NOT NULL,
+    BidIncrement         DECIMAL(18, 2) NOT NULL DEFAULT 10000,
+    CurrentPrice         DECIMAL(18, 2) NOT NULL,
+    HighestBidderId      INT            NULL,
+    DepositPercent       DECIMAL(5, 2)  NOT NULL DEFAULT 10.00,
+    CurrentDepositAmount DECIMAL(18, 2) NOT NULL DEFAULT 0,
+    StartTime            DATETIME2      NOT NULL,
+    EndTime              DATETIME2      NOT NULL,
+    AuctionStatus        NVARCHAR(30)   NOT NULL DEFAULT N'PendingApproval',
+    -- PendingApproval, Active, Ended, Expired, Rejected
+    WinnerOrderId        INT            NULL,
+    CreatedAt            DATETIME2      NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT FK_Auctions_Listings FOREIGN KEY (ListingId) REFERENCES dbo.Listings (ListingId),
+    CONSTRAINT FK_Auctions_Bidder   FOREIGN KEY (HighestBidderId) REFERENCES dbo.Users (Id),
+    CONSTRAINT FK_Auctions_Order    FOREIGN KEY (WinnerOrderId) REFERENCES dbo.Orders (OrderId)
+);
+GO
+
+-- 2. Tạo bảng lịch sử trả giá
+CREATE TABLE dbo.AuctionBids
+(
+    BidId         INT IDENTITY(1,1) PRIMARY KEY,
+    AuctionId     INT            NOT NULL,
+    BidderId      INT            NOT NULL,
+    BidAmount     DECIMAL(18, 2) NOT NULL,
+    DepositAmount DECIMAL(18, 2) NOT NULL,
+    BidStatus     NVARCHAR(20)   NOT NULL DEFAULT N'Leading', -- Leading, Outbid, Won
+    CreatedAt     DATETIME2      NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT FK_AuctionBids_Auctions FOREIGN KEY (AuctionId) REFERENCES dbo.Auctions (AuctionId),
+    CONSTRAINT FK_AuctionBids_Users    FOREIGN KEY (BidderId) REFERENCES dbo.Users (Id)
+);
+GO
+
+-- 3. Cho phép WalletTransactions ghi nhận giao dịch cọc/hoàn cọc đấu giá (chưa có OrderId)
+ALTER TABLE dbo.WalletTransactions
+ALTER COLUMN OrderId INT NULL;
+GO
+
+ALTER TABLE dbo.WalletTransactions
+    ADD AuctionId INT NULL
+        CONSTRAINT FK_WalletTransactions_Auctions FOREIGN KEY REFERENCES dbo.Auctions (AuctionId);
+GO
