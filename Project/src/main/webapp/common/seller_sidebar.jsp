@@ -29,11 +29,11 @@
         <span class="nav-label">Quản lý đơn bán</span>
         <span class="badge">15</span>
       </a>
-      <a href="${pageContext.request.contextPath}/seller/auctions" class="nav-item ${activePage == 'sellerAuctions' ? 'active' : ''}" data-panel="auction-management-panel">
-        <span class="material-symbols-outlined nav-icon">gavel</span>
-        <span class="nav-label">Quản lý đấu giá</span>
-        <span class="badge">8</span>
-      </a>
+<%--      <a href="${pageContext.request.contextPath}/seller/auctions" class="nav-item ${activePage == 'sellerAuctions' ? 'active' : ''}" data-panel="auction-management-panel">--%>
+<%--        <span class="material-symbols-outlined nav-icon">gavel</span>--%>
+<%--        <span class="nav-label">Quản lý đấu giá</span>--%>
+<%--        <span class="badge">8</span>--%>
+<%--      </a>--%>
     </div>
     <!-- Nhóm Cài đặt -->
     <div class="nav-group"><span class="nav-group-title">CÀI ĐẶT</span>

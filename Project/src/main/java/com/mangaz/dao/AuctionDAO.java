@@ -766,4 +766,98 @@ public class AuctionDAO {
         a.setCreatedAt(rs.getTimestamp("CreatedAt"));
         return a;
     }
+    // Lấy danh sách toàn bộ phiên đấu giá cho Admin (ưu tiên Active lên đầu)
+    public List<Map<String, Object>> getAllAuctionsForAdmin() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        String sql = """
+            SELECT a.AuctionId, a.ListingId, a.CurrentPrice, a.EndTime, a.AuctionStatus,
+                   l.Title,
+                   COALESCE(NULLIF(LTRIM(RTRIM(s.FullName)), N''), s.Username) AS SellerName,
+                   COALESCE(NULLIF(LTRIM(RTRIM(b.FullName)), N''), b.Username) AS LeaderName
+            FROM dbo.Auctions a
+            JOIN dbo.Listings l ON a.ListingId = l.ListingId
+            JOIN dbo.Users s ON l.SellerId = s.Id
+            LEFT JOIN dbo.Users b ON a.HighestBidderId = b.Id
+            ORDER BY
+                CASE WHEN a.AuctionStatus = N'Active' THEN 0
+                     WHEN a.AuctionStatus = N'PendingApproval' THEN 1
+                     ELSE 2 END,
+                a.EndTime ASC,
+                a.AuctionId DESC
+        """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("auctionId", rs.getInt("AuctionId"));
+                row.put("listingId", rs.getInt("ListingId"));
+                row.put("title", rs.getString("Title"));
+                row.put("sellerName", rs.getString("SellerName"));
+                row.put("currentPrice", rs.getBigDecimal("CurrentPrice"));
+                row.put("leaderName", rs.getString("LeaderName"));
+                row.put("endTime", rs.getTimestamp("EndTime"));
+                row.put("auctionStatus", rs.getString("AuctionStatus"));
+                list.add(row);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi khi tải danh sách phiên đấu giá cho Admin", e);
+        }
+        return list;
+    }
+
+    // Thống kê số lượng phiên đấu giá theo trạng thái
+    public Map<String, Integer> getAdminAuctionStats() {
+        Map<String, Integer> stats = new HashMap<>();
+        stats.put("total", 0);
+        stats.put("active", 0);
+        stats.put("ended", 0);
+
+        String sql = """
+            SELECT
+                COUNT(*) AS TotalCount,
+                COALESCE(SUM(CASE WHEN AuctionStatus = N'Active' THEN 1 ELSE 0 END), 0) AS ActiveCount,
+                COALESCE(SUM(CASE WHEN AuctionStatus IN (N'Ended', N'Expired') THEN 1 ELSE 0 END), 0) AS EndedCount
+            FROM dbo.Auctions
+        """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                stats.put("total", rs.getInt("TotalCount"));
+                stats.put("active", rs.getInt("ActiveCount"));
+                stats.put("ended", rs.getInt("EndedCount"));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi khi thống kê phiên đấu giá", e);
+        }
+        return stats;
+    }
+
+    // Admin chốt sớm một phiên đấu giá đang diễn ra
+    public boolean forceCloseAuction(int auctionId) {
+        String updateEndTimeSql = """
+            UPDATE dbo.Auctions
+            SET EndTime = SYSDATETIME()
+            WHERE AuctionId = ?
+              AND AuctionStatus = N'Active'
+        """;
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(updateEndTimeSql)) {
+            ps.setInt(1, auctionId);
+            int affected = ps.executeUpdate();
+            if (affected > 0) {
+                // Gọi hàm chốt tự động để tạo đơn hàng cho người dẫn đầu & chuyển 10% cọc cho Seller
+                settleExpiredAuctions();
+                return true;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi khi chốt phiên đấu giá #" + auctionId, e);
+        }
+        return false;
+    }
 }

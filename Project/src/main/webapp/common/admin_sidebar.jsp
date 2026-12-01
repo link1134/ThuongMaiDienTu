@@ -158,6 +158,13 @@
                 <span class="material-symbols-outlined">group</span>
                 <span>Quản lý Người dùng</span>
             </a></li>
+            <li>
+                <a href="${pageContext.request.contextPath}/admin/auctions"
+                   class="admin-nav-item ${activePage == 'adminAuctions' ? 'active' : ''}">
+                    <span class="material-symbols-outlined">gavel</span>
+                    <span>Quản lý Đấu giá</span>
+                </a>
+            </li>
         </ul>
     </div>
 
