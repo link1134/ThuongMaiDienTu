@@ -1,10 +1,11 @@
 
 package com.mangaz.controller;
 
+import com.mangaz.dao.AuctionDAO;
 import com.mangaz.dao.ListingDAO;
 import com.mangaz.model.Listing;
 import com.mangaz.model.User;
-
+import java.time.LocalDateTime;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -35,7 +36,7 @@ import java.util.regex.Pattern;
 public class CreateListingServlet extends HttpServlet {
 
     private final ListingDAO listingDAO = new ListingDAO();
-
+    private final AuctionDAO auctionDAO = new AuctionDAO();
     @Override
     protected void doPost(HttpServletRequest request,
                           HttpServletResponse response)
@@ -117,6 +118,36 @@ public class CreateListingServlet extends HttpServlet {
                         "Số lượng phải lớn hơn 0."
                 );
             }
+            BigDecimal bidStep = null;
+            LocalDateTime startTime = null;
+            LocalDateTime endTime = null;
+
+            if ("Auction".equals(listingType)) {
+                String bidStepValue = request.getParameter("bidStep");
+                String startTimeValue = request.getParameter("startTime");
+                String endTimeValue = request.getParameter("endTime");
+
+                if (bidStepValue == null || bidStepValue.isBlank()
+                        || startTimeValue == null || startTimeValue.isBlank()
+                        || endTimeValue == null || endTimeValue.isBlank()) {
+                    throw new IllegalArgumentException("Vui lòng nhập đầy đủ bước giá và thời gian đấu giá.");
+                }
+
+                bidStep = new BigDecimal(bidStepValue);
+                if (bidStep.compareTo(BigDecimal.ZERO) <= 0) {
+                    throw new IllegalArgumentException("Bước giá phải lớn hơn 0.");
+                }
+
+                startTime = java.time.LocalDateTime.parse(startTimeValue);
+                endTime = java.time.LocalDateTime.parse(endTimeValue);
+
+                if (!endTime.isAfter(startTime)) {
+                    throw new IllegalArgumentException("Thời gian kết thúc phải sau thời gian bắt đầu.");
+                }
+                if (!endTime.isAfter(java.time.LocalDateTime.now())) {
+                    throw new IllegalArgumentException("Thời gian kết thúc đấu giá phải ở tương lai.");
+                }
+            }
 
             // 4. Lấy các thuộc tính động
             Map<Integer, String> attributeValues = new HashMap<>();
@@ -190,6 +221,16 @@ public class CreateListingServlet extends HttpServlet {
                     attributeValues,
                     imageUrl
             );
+            if ("Auction".equals(listingType)) {
+                auctionDAO.createAuctionForLatestListing(
+                        user.getId(),
+                        title.trim(),
+                        price,
+                        bidStep,
+                        startTime,
+                        endTime
+                );
+            }
 
             session.setAttribute(
                     "listingSuccess",

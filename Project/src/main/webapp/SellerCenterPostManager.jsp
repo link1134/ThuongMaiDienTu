@@ -34,16 +34,15 @@
             </header>
             <div class="orders-page">
                 <!-- Thanh công cụ nằm ngoài bảng -->
-                <div class="post-toolbar">
-                    <div class="post-tabs">
-                        <button class="post-tab active" type="button">
-                            Đăng bài
-                        </button>
+                <div class="post-tabs">
+                    <button class="post-tab active" type="button" data-filter="Sale">
+                        Đăng bài
+                    </button>
 
-                        <button class="post-tab" type="button">
-                            Đấu giá
-                        </button>
-                    </div>
+                    <button class="post-tab" type="button" data-filter="Auction">
+                        Đấu giá
+                    </button>
+                </div>
                     <div class="new-post-group-btn">
                         <button class="btn-create-post" type="button" id="openListingPopup">
                             <span class="material-symbols-outlined">add</span>
@@ -93,7 +92,7 @@
                                 Tên bài đăng
                                 <span class="material-symbols-outlined sort-icon">sort</span>
                             </th>
-                            <th>
+                            <th id="priceColHeader">
                                 Giá bán
                                 <span class="material-symbols-outlined sort-icon">sort</span>
                             </th>
@@ -114,9 +113,9 @@
                         </tr>
                         </thead>
 
-                        <tbody>
+                        <tbody id="sellerListingsBody">
                         <c:forEach var="listing" items="${sellerListings}">
-                            <tr>
+                            <tr data-type="${empty listing.listingType ? 'Sale' : listing.listingType}">
                                 <td class="checkbox-col">
                                     <input type="checkbox">
                                 </td>
@@ -164,12 +163,7 @@
 
                                 <td class="listing-updated">
                                     <c:if test="${not empty listing.updatedAt}">
-                                        <fmt:parseDate value="${listing.updatedAt}"
-                                                       pattern="yyyy-MM-dd'T'HH:mm"
-                                                       var="updatedDate"
-                                                       type="both"/>
-                                        <fmt:formatDate value="${updatedDate}"
-                                                        pattern="dd/MM/yyyy HH:mm"/>
+                                        ${fn:replace(fn:substring(listing.updatedAt.toString(), 0, 16), 'T', ' ')}
                                     </c:if>
                                 </td>
                                 <td class="command-col">
@@ -222,9 +216,9 @@ delete</span>
         </header>
 
         <!-- Nội dung có thanh cuộn -->
-        <form id="createListingForm"
-              action="${pageContext.request.contextPath}/seller/create-listing"
-              method="post" enctype="multipart/form-data">
+        <form action="${pageContext.request.contextPath}/seller/create-listing"
+              method="POST"
+              enctype="multipart/form-data">
 
             <div class="popup-body">
 
@@ -894,5 +888,49 @@ delete</span>
         loadProductTypes();
 
     });
+    // Phân tách tab Đăng bài (Sale) và Đấu giá (Auction)
+    var postTabs = document.querySelectorAll(".post-tab");
+    var listingRows = document.querySelectorAll("#sellerListingsBody tr");
+    var priceColHeader = document.getElementById("priceColHeader");
+    var searchInput = document.querySelector(".orders-search input");
+    var currentTabType = "Sale";
+
+    function filterSellerListings() {
+        var keyword = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+        listingRows.forEach(function (row) {
+            var rowType = row.getAttribute("data-type") || "Sale";
+            var rowText = row.textContent.toLowerCase();
+
+            var matchType = (rowType === currentTabType);
+            var matchKeyword = !keyword || rowText.includes(keyword);
+
+            row.style.display = (matchType && matchKeyword) ? "" : "none";
+        });
+
+        if (priceColHeader) {
+            priceColHeader.firstChild.textContent =
+                currentTabType === "Auction" ? "Giá khởi điểm " : "Giá bán ";
+        }
+    }
+
+    postTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            postTabs.forEach(function (t) {
+                t.classList.remove("active");
+            });
+            tab.classList.add("active");
+
+            currentTabType = tab.getAttribute("data-filter") || "Sale";
+            filterSellerListings();
+        });
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener("input", filterSellerListings);
+    }
+
+    // Lọc mặc định ngay khi mở trang (tab Đăng bài chỉ hiện bài Sale)
+    filterSellerListings();
 </script>
 </html>

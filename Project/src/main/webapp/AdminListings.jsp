@@ -158,9 +158,19 @@
                                         <!-- Tên bài đăng -->
                                         <td>
                                             <div class="category-name-cell">
-                                    <span class="category-primary-title">
-                                            ${listing.title}
-                                    </span>
+                                                <span class="category-primary-title">${listing.title}</span>
+                                                <c:choose>
+                                                    <c:when test="${listing.listingType == 'Auction'}">
+                                                        <span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#b45309;">
+                                                            Đấu giá (Bước giá: <fmt:formatNumber value="${listing.bidIncrement}" pattern="#,##0"/>₫)
+                                                        </span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; background:#e0e7ff; color:#3730a3;">
+                                                            Mua bán
+                                                        </span>
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </div>
                                         </td>
 
@@ -215,95 +225,33 @@
                                         <!-- Các chức năng -->
                                         <td>
                                             <div class="action-buttons-cell">
-                                                <button type="button"
-                                                        class="btn-row-action btn-view-detail"
-                                                        title="Xem chi tiết"
-                                                        data-listing-id="${listing.listingId}"
-                                                        data-listing-code="<c:out value='${listing.listingCode}'/>"
-                                                        data-title="<c:out value='${listing.title}'/>"
-                                                        data-seller="<c:out value='${listing.sellerName}'/>"
-                                                        data-seller-id="${listing.sellerId}"
-                                                        data-product-type="<c:out value='${listing.productTypeName}'/>"
-                                                        data-listing-type="<c:out value='${listing.listingType}'/>"
-                                                        data-condition="<c:out value='${listing.condition}'/>"
-                                                        data-price="${listing.price}"
-                                                        data-original-price="${listing.originalPrice}"
-                                                        data-quantity="${listing.quantity}"
-                                                        data-status="${listing.status}"
-                                                        data-created-at="<c:out value='${listing.createdAtText}'/>"
-                                                        data-short-description="<c:out value='${listing.shortDescription}'/>"
-                                                        data-description="<c:out value='${listing.description}'/>"
-                                                        data-image-url="<c:out value='${listing.imageUrl}'/>">
+                                                <a href="${pageContext.request.contextPath}/product-detail?id=${listing.listingId}"
+                                                   target="_blank"
+                                                   class="btn-row-action"
+                                                   title="Xem chi tiết">
                                                     <span class="material-symbols-outlined">visibility</span>
-                                                </button>
+                                                </a>
 
                                                 <c:if test="${listing.status == 'Pending'}">
-                                                    <form action="${pageContext.request.contextPath}/admin/approveListing"
-                                                          method="POST"
-                                                          style="display:inline;">
+                                                    <form action="${pageContext.request.contextPath}/admin/orderListings"
+                                                          method="POST" style="display:inline; margin:0;">
+                                                        <input type="hidden" name="listingId" value="${listing.listingId}">
+                                                        <input type="hidden" name="action" value="approve">
+                                                        <button type="submit" class="btn-row-action" title="Duyệt bài đăng" style="color:#16a34a;">
+                                                            <span class="material-symbols-outlined">check_circle</span>
+                                                        </button>
+                                                    </form>
 
-                                                        <input type="hidden"
-                                                               name="listingId"
-                                                               value="${listing.listingId}">
-
-                                                        <button type="submit"
-                                                                class="btn-row-action"
-                                                                title="Duyệt bài đăng"
-                                                                onclick="return confirm('Bạn có chắc chắn muốn duyệt bài đăng này?');">
-
-                                                            <span class="material-symbols-outlined">
-                                                                                check_circle
-                                                                        </span>
+                                                    <form action="${pageContext.request.contextPath}/admin/orderListings"
+                                                          method="POST" style="display:inline; margin:0;"
+                                                          onsubmit="return confirm('Xác nhận từ chối bài đăng này?');">
+                                                        <input type="hidden" name="listingId" value="${listing.listingId}">
+                                                        <input type="hidden" name="action" value="reject">
+                                                        <button type="submit" class="btn-row-action" title="Từ chối bài đăng" style="color:#dc2626;">
+                                                            <span class="material-symbols-outlined">cancel</span>
                                                         </button>
                                                     </form>
                                                 </c:if>
-
-                                                <c:if test="${listing.status == 'Pending'}">
-                                                    <form action="${pageContext.request.contextPath}/admin/rejectListing"
-                                                          method="POST"
-                                                          style="display:inline;">
-
-                                                        <input type="hidden"
-                                                               name="listingId"
-                                                               value="${listing.listingId}">
-
-                                                        <button type="submit"
-                                                                class="btn-row-action"
-                                                                title="Từ chối bài đăng"
-                                                                onclick="return confirm('Bạn có chắc chắn muốn từ chối bài đăng này?');">
-
-            <span class="material-symbols-outlined">
-                cancel
-            </span>
-                                                        </button>
-                                                    </form>
-                                                </c:if>
-                                                <div id="listingAttributes-${listing.listingId}" hidden>
-                                                    <c:forEach var="attribute" items="${listing.productAttributes}">
-                                                        <div>
-                                                            <div>
-                                                                <label>
-                                                                    <c:out value="${attribute.attributeName}"/>
-                                                                </label>
-
-                                                                <p>
-                                                                    <c:choose>
-                                                                        <c:when test="${not empty attribute.valueText}">
-                                                                            <c:out value="${attribute.valueText}"/>
-                                                                        </c:when>
-                                                                        <c:otherwise>
-                                                                            Chưa cung cấp
-                                                                        </c:otherwise>
-                                                                    </c:choose>
-
-                                                                    <c:if test="${not empty attribute.unit}">
-                                                                        <c:out value="${attribute.unit}"/>
-                                                                    </c:if>
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </c:forEach>
-                                                </div>
                                             </div>
                                         </td>
                                     </tr>
@@ -327,220 +275,5 @@
         </section>
     </div>
 </main>
-<div id="listingDetailModal" class="listing-modal">
-    <div class="listing-modal-content">
-
-        <div class="listing-modal-header">
-            <div>
-                <h2>Chi tiết bài đăng</h2>
-                <p>Thông tin chi tiết sản phẩm của người bán</p>
-            </div>
-
-            <button type="button" class="listing-modal-close" id="closeListingModal">
-                <span class="material-symbols-outlined">close</span>
-            </button>
-        </div>
-
-        <div class="listing-modal-body">
-
-            <div class="listing-detail-top">
-                <div class="listing-detail-image">
-                    <img id="detailImage" src="" alt="Ảnh bài đăng">
-                    <div id="detailNoImage">Chưa có hình ảnh</div>
-                </div>
-
-                <div class="listing-detail-main">
-                    <span id="detailStatus" class="listing-detail-status"></span>
-                    <h3 id="detailTitle"></h3>
-                    <p>Mã bài đăng: <strong id="detailCode"></strong></p>
-                    <p>Người bán: <strong id="detailSeller"></strong></p>
-                    <p>Seller ID: <strong id="detailSellerId"></strong></p>
-                </div>
-            </div>
-
-            <div class="listing-detail-section">
-                <h3>Thông tin sản phẩm</h3>
-
-                <div class="listing-detail-grid">
-                    <div>
-                        <label>Loại sản phẩm</label>
-                        <p id="detailProductType"></p>
-                    </div>
-                    <div>
-                        <label>Hình thức đăng</label>
-                        <p id="detailListingType"></p>
-                    </div>
-                    <div>
-                        <label>Tình trạng</label>
-                        <p id="detailCondition"></p>
-                    </div>
-                    <div>
-                        <label>Số lượng</label>
-                        <p id="detailQuantity"></p>
-                    </div>
-                    <div>
-                        <label>Giá bán</label>
-                        <p id="detailPrice"></p>
-                    </div>
-                    <div>
-                        <label>Giá gốc</label>
-                        <p id="detailOriginalPrice"></p>
-                    </div>
-                    <div>
-                        <label>Ngày đăng</label>
-                        <p id="detailCreatedAt"></p>
-                    </div>
-                </div>
-            </div>
-            <div class="listing-detail-section">
-                <h3>Bảng thông số & tình trạng</h3>
-
-                <div class="listing-detail-grid" id="detailAttributes">
-                    <p>Chưa có thuộc tính sản phẩm.</p>
-                </div>
-            </div>
-            <div class="listing-detail-section">
-                <h3>Mô tả ngắn</h3>
-                <p id="detailShortDescription" class="listing-detail-description"></p>
-            </div>
-
-            <div class="listing-detail-section">
-                <h3>Mô tả chi tiết</h3>
-                <p id="detailDescription" class="listing-detail-description"></p>
-            </div>
-
-        </div>
-
-        <div class="listing-modal-footer">
-            <button type="button" class="btn-modal-close" id="closeListingModalFooter">
-                Đóng
-            </button>
-        </div>
-
-    </div>
-</div>
 </body>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const modal = document.getElementById("listingDetailModal");
-
-        const closeModal = function () {
-            modal.classList.remove("show");
-        };
-
-        document.querySelectorAll(".btn-view-detail").forEach(function (button) {
-
-            button.addEventListener("click", function () {
-
-                const data = this.dataset;
-
-                function setText(id, value) {
-                    document.getElementById(id).textContent =
-                        value && value.trim() !== "" ? value : "Chưa có thông tin";
-                }
-
-                function formatPrice(value) {
-                    if (!value || isNaN(Number(value))) {
-                        return "—";
-                    }
-
-                    return Number(value).toLocaleString("vi-VN") + " ₫";
-                }
-
-                setText("detailTitle", data.title);
-                setText("detailCode", data.listingCode);
-                setText("detailSeller", data.seller);
-                setText("detailSellerId", data.sellerId);
-                setText("detailProductType", data.productType);
-                setText("detailListingType",
-                    data.listingType === "Sale" ? "Bán thường" :
-                        data.listingType === "Auction" ? "Đấu giá" : data.listingType
-                );
-                setText("detailCondition", data.condition);
-                setText("detailQuantity", data.quantity);
-                setText("detailPrice", formatPrice(data.price));
-                setText("detailOriginalPrice", formatPrice(data.originalPrice));
-                setText("detailCreatedAt", data.createdAt);
-                setText("detailShortDescription", data.shortDescription);
-                setText("detailDescription", data.description);
-                // Hiển thị thuộc tính động của bài đăng
-                const attributeContainer =
-                    document.getElementById("detailAttributes");
-
-                attributeContainer.replaceChildren();
-
-                const attributeTemplate = document.getElementById(
-                    "listingAttributes-" + data.listingId
-                );
-
-                if (attributeTemplate && attributeTemplate.children.length > 0) {
-
-                    Array.from(attributeTemplate.children).forEach(function (item) {
-                        attributeContainer.appendChild(item.cloneNode(true));
-                    });
-
-                } else {
-                    const emptyMessage = document.createElement("p");
-                    emptyMessage.textContent = "Chưa có thuộc tính sản phẩm.";
-                    attributeContainer.appendChild(emptyMessage);
-                }
-
-                const statusElement = document.getElementById("detailStatus");
-
-                const statusNames = {
-                    "Pending": "Chờ duyệt",
-                    "Active": "Đang hoạt động",
-                    "Rejected": "Bị từ chối",
-                    "Hidden": "Đã ẩn",
-                    "Sold": "Đã bán",
-                    "Draft": "Bản nháp",
-                    "Cancelled": "Đã hủy"
-                };
-
-                statusElement.textContent =
-                    statusNames[data.status] || data.status || "Không xác định";
-
-                const image = document.getElementById("detailImage");
-                const noImage = document.getElementById("detailNoImage");
-
-                if (data.imageUrl && data.imageUrl.trim() !== "") {
-                    image.src = data.imageUrl;
-                    image.style.display = "block";
-                    noImage.style.display = "none";
-
-                    image.onerror = function () {
-                        image.style.display = "none";
-                        noImage.style.display = "block";
-                    };
-                } else {
-                    image.removeAttribute("src");
-                    image.style.display = "none";
-                    noImage.style.display = "block";
-                }
-
-                modal.classList.add("show");
-            });
-        });
-
-        document.getElementById("closeListingModal")
-            .addEventListener("click", closeModal);
-
-        document.getElementById("closeListingModalFooter")
-            .addEventListener("click", closeModal);
-
-        modal.addEventListener("click", function (event) {
-            if (event.target === modal) {
-                closeModal();
-            }
-        });
-
-        document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape") {
-                closeModal();
-            }
-        });
-
-    });
-</script>
 </html>

@@ -1,10 +1,9 @@
 package com.mangaz.controller;
 
-import com.mangaz.dao.CommentDAO;
-import com.mangaz.dao.ProductDAO;
+import com.mangaz.dao.*;
+import com.mangaz.model.Auction;
 import com.mangaz.model.Comment;
 import com.mangaz.model.ProductDetail;
-import com.mangaz.dao.FavoriteDAO;
 import com.mangaz.model.User;
 
 import jakarta.servlet.http.HttpSession;
@@ -22,6 +21,8 @@ public class ProductDetailServlet extends HttpServlet {
     private final ProductDAO productDAO = new ProductDAO();
     private final CommentDAO commentDAO = new CommentDAO();
     private final FavoriteDAO favoriteDAO = new FavoriteDAO();
+    private final AuctionDAO auctionDAO = new AuctionDAO();
+    private final WalletDAO walletDAO = new WalletDAO();
     @Override
     protected void doGet(HttpServletRequest request,
                          HttpServletResponse response)
@@ -80,6 +81,19 @@ public class ProductDetailServlet extends HttpServlet {
             isFavorite = favoriteDAO.isFavorite(user.getId(), listingId);
         }
 
+        auctionDAO.settleExpiredAuctions();
+        Auction auction = auctionDAO.findByListingId(listingId);
+        if (auction != null) {
+            request.setAttribute("auction", auction);
+            request.setAttribute("bidHistory", auctionDAO.getBidsByAuctionId(auction.getAuctionId()));
+            if (session != null && session.getAttribute("user") instanceof User currentUser) {
+                try {
+                    request.setAttribute("walletBalance", walletDAO.getBalance(currentUser.getId()));
+                } catch (Exception e) {
+                    request.setAttribute("walletBalance", java.math.BigDecimal.ZERO);
+                }
+            }
+        }
         // Chuyển dữ liệu sang JSP
         request.setAttribute("comments", comments);
         request.setAttribute("commentCount", totalCommentCount);

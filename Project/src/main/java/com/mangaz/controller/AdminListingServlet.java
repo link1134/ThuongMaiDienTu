@@ -1,7 +1,6 @@
 package com.mangaz.controller;
 
-import com.mangaz.dao.ListingDAO;
-import com.mangaz.model.Listing;
+import com.mangaz.dao.AuctionDAO;
 import com.mangaz.model.User;
 
 import jakarta.servlet.ServletException;
@@ -18,10 +17,8 @@ import java.util.Map;
 
 @WebServlet("/admin/orderListings")
 public class AdminListingServlet extends HttpServlet {
+    private final AuctionDAO auctionDAO = new AuctionDAO();
 
-    private final ListingDAO listingDAO = new ListingDAO();
-
-    @Override
     protected void doGet(
             HttpServletRequest request,
             HttpServletResponse response
@@ -50,59 +47,45 @@ public class AdminListingServlet extends HttpServlet {
             return;
         }
 
-        // 3. Nhận bộ lọc từ JSP
         String listingType = request.getParameter("listingType");
         String status = request.getParameter("status");
+        request.setAttribute("totalSaleListings", auctionDAO.countListingsByCondition("Sale", null));
+        request.setAttribute("totalAuctionListings", auctionDAO.countListingsByCondition("Auction", null));
+        request.setAttribute("totalNeedsApproval", auctionDAO.countListingsByCondition(null, "Pending"));
+        request.setAttribute("listings", auctionDAO.getListingsForAdmin(listingType, status));
 
-        if (listingType == null || listingType.isBlank()) {
-            listingType = "ALL";
+        request.getRequestDispatcher("/AdminListings.jsp")
+                .forward(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+
+        HttpSession session = request.getSession(false);
+        if (session == null || !(session.getAttribute("user") instanceof User user)) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+        if (!"Admin".equalsIgnoreCase(user.getRole())) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
         }
 
-        if (status == null || status.isBlank()) {
-            status = "ALL";
-        }
-
-        // 4. Chuẩn hóa giá trị bộ lọc
-        if (!listingType.equals("ALL")
-                && !listingType.equals("Sale")
-                && !listingType.equals("Auction")) {
-            listingType = "ALL";
-        }
-
-        if (!status.equals("ALL")
-                && !status.equals("Pending")) {
-            status = "ALL";
-        }
+        String action = request.getParameter("action");
+        String listingIdParam = request.getParameter("listingId");
 
         try {
-            // 5. Lấy danh sách bài đăng
-            List<Listing> listings =
-                    listingDAO.getAdminListings(listingType, status);
-
-            // 6. Lấy số liệu KPI
-            Map<String, Integer> stats =
-                    listingDAO.getAdminListingStats();
-
-            // 7. Đẩy dữ liệu sang JSP
-            request.setAttribute("listings", listings);
-
-            request.setAttribute("totalSaleListings",
-                    stats.get("totalSaleListings"));
-
-            request.setAttribute("totalAuctionListings",
-                    stats.get("totalAuctionListings"));
-
-            request.setAttribute("totalNeedsApproval",
-                    stats.get("totalNeedsApproval"));
-
-            // 8. Forward sang JSP
-            request.getRequestDispatcher("/AdminListings.jsp")
-                    .forward(request, response);
-
-        } catch (SQLException e) {
-            throw new ServletException(
-                    "Không thể tải dữ liệu quản lý bài đăng.", e
-            );
+            int listingId = Integer.parseInt(listingIdParam);
+            if ("approve".equalsIgnoreCase(action)) {
+                auctionDAO.processListingApproval(listingId, true);
+            } else if ("reject".equalsIgnoreCase(action)) {
+                auctionDAO.processListingApproval(listingId, false);
+            }
+        } catch (NumberFormatException ignored) {
         }
+
+        response.sendRedirect(request.getContextPath() + "/admin/orderListings");
     }
 }
+

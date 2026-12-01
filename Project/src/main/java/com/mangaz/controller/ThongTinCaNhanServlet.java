@@ -1,8 +1,6 @@
 package com.mangaz.controller;
 
-import com.mangaz.dao.DeliveryAddressDAO;
-import com.mangaz.dao.OrderDAO;
-import com.mangaz.dao.UserDAO;
+import com.mangaz.dao.*;
 import com.mangaz.model.Order;
 import com.mangaz.model.User;
 import jakarta.servlet.ServletException;
@@ -11,9 +9,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import com.mangaz.dao.FavoriteDAO;
 import com.mangaz.model.Listing;
-import com.mangaz.dao.WalletDAO;
 import com.mangaz.model.WalletTransaction;
 
 import java.io.IOException;
@@ -27,6 +23,7 @@ public class ThongTinCaNhanServlet extends HttpServlet {
     private final OrderDAO orderDAO = new OrderDAO();
     private final FavoriteDAO favoriteDAO = new FavoriteDAO();
     private final WalletDAO walletDAO = new WalletDAO();
+    private final AuctionDAO auctionDAO= new AuctionDAO();
     @Override
     protected void doGet(
             HttpServletRequest req,
@@ -38,6 +35,7 @@ public class ThongTinCaNhanServlet extends HttpServlet {
             return;
         }
         try {
+            auctionDAO.settleExpiredAuctions();
             User sessionUser = (User) session.getAttribute("user");
             User user = userDAO.findById(sessionUser.getId());
 

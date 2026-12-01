@@ -1316,16 +1316,17 @@ SUMMARY GRID ===================================================================
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
+    gap: 16px;
     margin-bottom: 22px;
     width: 100%;
     border-bottom: 1px solid #e2e8f0;
+    flex-wrap: nowrap;
 }
 
 /* Tabs bên trái */
 .post-tabs {
     display: flex;
-    align-items: stretch;
+    align-items: center;
     gap: 28px;
     height: 48px;
 }
@@ -1487,8 +1488,10 @@ SUMMARY GRID ===================================================================
 }
 
 .new-post-group-btn {
-    position: relative;
-    display: inline-block;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .post-menu {
