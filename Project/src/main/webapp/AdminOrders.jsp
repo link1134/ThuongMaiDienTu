@@ -287,68 +287,127 @@
             }
             .orders-tab-panel { padding: 14px; }
         }
+        /* Chi tiết đơn hàng */
+        .order-detail-toggle {
+            margin-left: auto;
+            color: #2563eb;
+            border-color: #bfdbfe;
+        }
+
+        .order-detail-toggle:hover {
+            background: #eff6ff;
+        }
+
+        .order-detail-content {
+            display: none;
+            padding: 18px;
+            border-top: 1px solid var(--color-border-subtle);
+            background: #f8fafc;
+        }
+
+        .order-detail-content.show {
+            display: block;
+        }
+
+        .order-detail-title {
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 14px;
+            color: var(--color-text-dark);
+        }
+
+        .order-product {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--color-border-subtle);
+        }
+
+        .order-product:last-child {
+            border-bottom: none;
+        }
+
+        .order-product img {
+            width: 60px;
+            height: 75px;
+            object-fit: cover;
+            border-radius: 7px;
+            background: #eee;
+        }
+
+        .order-product-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .order-product-info strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .order-product-info p {
+            margin: 4px 0;
+            color: var(--color-text-slate-500);
+            font-size: 12px;
+        }
+
+        .order-product-total {
+            font-weight: 800;
+            color: #2563eb;
+            white-space: nowrap;
+        }
+
+        .order-detail-summary {
+            display: flex;
+            justify-content: flex-end;
+            gap: 30px;
+            padding-top: 14px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 600px) {
+            .order-product {
+                align-items: flex-start;
+            }
+
+            .order-detail-summary {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+        .order-status-form {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 14px 18px;
+            border-top: 1px solid var(--color-border-subtle);
+        }
+
+        .order-status-form label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--color-text-slate-700);
+        }
+
+        .order-status-form select {
+            min-width: 150px;
+        }
     </style>
 </head>
 
 <body class="site-body">
 
-<jsp:include page="/common/header.jsp"/>
-
 <main class="admin-page-container">
     <div class="admin-layout-grid">
-
-        <aside class="admin-sidebar">
-            <div class="admin-brand-badge-card">
-                <div class="admin-shield-icon-box">
-                    <span class="material-symbols-outlined">shield_person</span>
-                </div>
-                <div class="admin-badge-meta">
-                    <span class="admin-badge-title">MangaVault Admin</span>
-                    <span class="admin-badge-subtitle">Collector Exchange Portal</span>
-                </div>
-            </div>
-
-            <div class="admin-nav-card">
-                <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">dashboard</span>
-                        <span>Dashboard Thống kê</span>
-                    </a></li>
-                    <li><a href="${pageContext.request.contextPath}/admin/categories"
-                           class="admin-nav-item">
-                        <span class="material-symbols-outlined">category</span>
-                        <span>Quản lý Danh mục</span>
-                    </a></li>
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">menu_book</span>
-                        <span>Master Catalog</span>
-                    </a></li>
-                    <li><a href="${pageContext.request.contextPath}/admin/orderManager"
-                           class="admin-nav-item active">
-                        <span class="material-symbols-outlined">local_shipping</span>
-                        <span>Quản lý Đơn hàng</span>
-                    </a></li>
-                    <li><a href="${pageContext.request.contextPath}/admin/userManager"
-                           class="admin-nav-item">
-                        <span class="material-symbols-outlined">group</span>
-                        <span>Quản lý Người dùng</span>
-                    </a></li>
-                </ul>
-            </div>
-
-            <div class="admin-secondary-nav-card">
-                <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">verified</span>
-                        <span>Báo cáo kiểm toán</span>
-                    </a></li>
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">settings</span>
-                        <span>Cài đặt hệ thống</span>
-                    </a></li>
-                </ul>
-            </div>
-        </aside>
+        <%
+            request.setAttribute("activePage", "adminOrders");
+        %>
+        <jsp:include page="/common/admin_sidebar.jsp"/>
 
         <section class="admin-main-content">
             <div class="admin-page-header">
@@ -388,6 +447,19 @@
                     <c:out value="${sessionScope.cancellationMessage}"/>
                 </div>
                 <c:remove var="cancellationMessage" scope="session"/>
+            </c:if>
+            <c:if test="${param.update eq 'success'}">
+                <div class="orders-message">
+                    Cập nhật trạng thái đơn hàng thành công.
+                </div>
+            </c:if>
+
+            <c:if test="${param.update eq 'error'}">
+                <div class="orders-message"
+                     style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">
+                    Không thể cập nhật trạng thái. Đơn hàng có thể chưa thanh toán,
+                    đang có yêu cầu hủy hoặc không thể chuyển sang trạng thái tiếp theo.
+                </div>
             </c:if>
 
             <section class="orders-tab-panel">
@@ -435,23 +507,23 @@
                             <c:set var="order" value="${item.order}"/>
 
                             <div class="order-card
-                            ${order.status eq 'Shipping' ? 'shipping' :
-                              order.status eq 'Completed' ? 'completed' :
-                              order.status eq 'Cancelled' ? 'cancelled' : ''}"
-                                 data-search="${order.orderId} ${item.buyerName} ${order.recipientName} ${order.phoneNumber}"
-                                 data-status="${fn:toLowerCase(order.status)}">
+                                ${order.status eq 'Shipping' ? 'shipping' :
+                                order.status eq 'Completed' ? 'completed' :
+                                order.status eq 'Cancelled' ? 'cancelled' : ''}"
+                                data-search="${order.orderId} ${item.buyerName} ${order.recipientName} ${order.phoneNumber}"
+                                data-status="${fn:toLowerCase(order.status)}">
 
                                 <div class="order-top">
-                                <span class="order-id">
-                                    #${order.orderId}
-                                </span>
+                                    <span class="order-id">
+                                        #${order.orderId}
+                                    </span>
 
                                     <span class="status
                                     ${order.status eq 'Shipping' ? 'shipping' :
                                       order.status eq 'Completed' ? 'completed' :
                                       order.status eq 'Cancelled' ? 'cancelled' : ''}">
                                     <c:out value="${order.status}"/>
-                                </span>
+                                    </span>
 
                                     <span style="color:#9299a8;font-size:10px;">
                                     <c:if test="${not empty order.createdAt}">
@@ -459,8 +531,18 @@
                                         <fmt:formatDate value="${order.createdAt}"
                                                         pattern="HH:mm - dd/MM/yyyy"/>
                                     </c:if>
-                                </span>
+                                    </span>
                                 </div>
+
+                                <button type="button"
+                                        class="orders-btn order-detail-toggle"
+                                        onclick="toggleOrderDetail(${order.orderId})">
+                                    <span class="material-symbols-outlined"
+                                          style="font-size:16px;vertical-align:middle;">
+                                        visibility
+                                    </span>
+                                    Xem chi tiết
+                                </button>
 
                                 <div class="order-body">
 
@@ -521,9 +603,125 @@
                                                               pattern="#,##0"/> đ
                                         </p>
                                     </div>
-
                                 </div>
 
+                                <!-- Chi tiết đơn hàng -->
+                                <div class="order-detail-content"
+                                     id="orderDetail-${order.orderId}">
+
+                                    <div class="order-detail-title">
+                                        <span class="material-symbols-outlined"
+                                              style="font-size:18px;vertical-align:middle;">
+                                            receipt_long
+                                        </span>
+                                        SẢN PHẨM TRONG ĐƠN HÀNG
+                                    </div>
+
+                                    <c:choose>
+                                        <c:when test="${not empty order.details}">
+
+                                            <c:forEach var="detail" items="${order.details}">
+                                                <div class="order-product">
+                                                    <img src="${not empty detail.productImageUrl
+                                                        ? detail.productImageUrl
+                                                        : pageContext.request.contextPath.concat('/images/no-image.png')}"
+                                                        alt="Ảnh sản phẩm">
+                                                    <div class="order-product-info">
+                                                        <strong>
+                                                            <c:out value="${detail.productTitle}"/>
+                                                        </strong>
+
+                                                        <p>Mã sản phẩm: ${detail.listingId}</p>
+
+                                                        <p>
+                                                            Số lượng: ${detail.quantity}
+                                                        </p>
+
+                                                        <p>
+                                                            Đơn giá:
+                                                            <fmt:formatNumber value="${detail.price}"
+                                                                              pattern="#,##0"/> đ
+                                                        </p>
+                                                    </div>
+
+                                                    <div class="order-product-total">
+                                                        <fmt:formatNumber value="${detail.totalPrice}"
+                                                                          pattern="#,##0"/> đ
+                                                    </div>
+
+                                                </div>
+                                            </c:forEach>
+
+                                        </c:when>
+
+                                        <c:otherwise>
+                                            <p style="color:#777;font-size:13px;">
+                                                Không có thông tin sản phẩm trong đơn hàng.
+                                            </p>
+                                        </c:otherwise>
+                                    </c:choose>
+
+                                    <div class="order-detail-summary">
+                                        <span>
+                                            Phí vận chuyển:
+                                            <fmt:formatNumber value="${order.shippingFee}"
+                                                              pattern="#,##0"/> đ
+                                        </span>
+
+                                        <span>
+                                            Tổng thanh toán:
+                                            <fmt:formatNumber value="${order.totalAmount}"
+                                                              pattern="#,##0"/> đ
+                                        </span>
+                                    </div>
+                                </div>
+                                <c:if test="${order.status eq 'Pending'
+                                    or order.status eq 'Processing'
+                                    or order.status eq 'Shipping'}">
+
+                                    <c:if test="${order.paymentMethod ne 'VNPay'
+                                        or item.paymentStatus eq 'Paid'}">
+
+                                        <form method="post"
+                                              action="${pageContext.request.contextPath}/admin/orderManager"
+                                              class="order-status-form">
+
+                                            <input type="hidden"
+                                                   name="orderId"
+                                                   value="${order.orderId}">
+
+                                            <label for="newStatus-${order.orderId}">
+                                                Cập nhật trạng thái:
+                                            </label>
+
+                                            <select name="newStatus"
+                                                    id="newStatus-${order.orderId}"
+                                                    class="orders-filter-select">
+
+                                                <c:choose>
+                                                    <c:when test="${order.status eq 'Pending'}">
+                                                        <option value="Processing">Processing</option>
+                                                    </c:when>
+
+                                                    <c:when test="${order.status eq 'Processing'}">
+                                                        <option value="Shipping">Shipping</option>
+                                                    </c:when>
+
+                                                    <c:when test="${order.status eq 'Shipping'}">
+                                                        <option value="Completed">Completed</option>
+                                                    </c:when>
+                                                </c:choose>
+
+                                            </select>
+
+                                            <button type="submit" class="orders-btn orders-btn-approve">
+                                                Cập nhật
+                                            </button>
+
+                                        </form>
+
+                                    </c:if>
+                                </c:if>
                             </div>
                         </c:forEach>
 
@@ -680,6 +878,16 @@
             card.style.display = matchSearch && matchStatus ? '' : 'none';
         });
     }
+    function toggleOrderDetail(orderId) {
+        const detail = document.getElementById(
+            'orderDetail-' + orderId
+        );
+
+        if (!detail) return;
+
+        detail.classList.toggle('show');
+    }
+
 
     document.getElementById('orderSearch').addEventListener('input', () => {
         filterCards('orderSearch', 'statusFilter', 'orderList');

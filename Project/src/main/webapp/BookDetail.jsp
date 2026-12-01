@@ -22,33 +22,29 @@
 
 <body class="site-body">
 <jsp:include page="/common/header.jsp"/>
+<div id="cart-toast" class="cart-toast">
+    <span class="material-symbols-outlined">check_circle</span>
+    <span id="cart-toast-message"></span>
+</div>
 <main class="main-page-container">
     <!-- Breadcrumb & Tiện ích đầu trang (Đúng chuẩn breadcrumb thông tin cá nhân) -->
-    <div class="breadcrumb-bar-row">
-        <nav class="breadcrumb-nav"><a href="#">Trang chủ</a> <span class="bc-sep">/</span> <a href="#">Danh mục
-            Manga</a> <span class="bc-sep">/</span> <a href="#">Shonen</a> <span class="bc-sep">/</span> <a
-                href="#">One Piece</a> <span class="bc-sep">/</span> <span class="bc-current">One Piece – Tập 1 (Bản
-                    in đầu 2003)</span></nav>
-        <div class="detail-top-actions">
-            <button class="btn-save-shelf ${isFavorite ? 'active' : ''}"
-                    type="button"
-                    id="detailFavoriteButton"
-                    data-listing-id="${product.productId}"
-                    aria-label="Yêu thích sản phẩm"
-                    aria-pressed="${isFavorite}"
-                    title="Yêu thích">
+<%--    <div class="breadcrumb-bar-row">--%>
+<%--        <div class="detail-top-actions">--%>
+<%--            <button class="btn-save-shelf ${isFavorite ? 'active' : ''}"--%>
+<%--                    type="button"--%>
+<%--                    id="detailFavoriteButton"--%>
+<%--                    data-listing-id="${product.productId}"--%>
+<%--                    aria-label="Yêu thích sản phẩm"--%>
+<%--                    aria-pressed="${isFavorite}"--%>
+<%--                    title="Yêu thích">--%>
 
-                <span class="material-symbols-outlined">
-                    ${isFavorite ? 'favorite' : 'favorite_border'}
-                </span>
-            </button>
-            <button class="btn-icon-action" type="button" title="Chia sẻ bài đăng"> <span
-                    class="material-symbols-outlined">share</span></button>
-            <button class="btn-icon-action"
-                    type="button" title="Báo cáo tin đăng"><span class="material-symbols-outlined">flag</span>
-            </button>
-        </div>
-    </div> <!-- BỐ CỤC CHI TIẾT SẢN PHẨM: 2 CỘT (SLAB TRƯNG BÀY & THÔNG TIN MUA BÁN) -->
+<%--                <span class="material-symbols-outlined">--%>
+<%--                    ${isFavorite ? 'favorite' : 'favorite_border'}--%>
+<%--                </span>--%>
+<%--            </button>--%>
+<%--            --%>
+<%--        </div>--%>
+<%--    </div> <!-- BỐ CỤC CHI TIẾT SẢN PHẨM: 2 CỘT (SLAB TRƯNG BÀY & THÔNG TIN MUA BÁN) -->--%>
     <div class="product-detail-layout">
         <!-- CỘT TRÁI: KHUNG TRƯNG BÀY SLAB ACRYLIC GRADE & HÌNH ẢNH CHI TIẾT -->
         <div class="slab-gallery-column">
@@ -113,7 +109,202 @@
                     </c:if>
                 </div>
             </div>
-            <form action="${pageContext.request.contextPath}/cart/add" method="POST" class="purchase-commerce-card">
+            <c:choose>
+            <c:when test="${not empty auction}">
+                <div class="purchase-commerce-card" style="border: 1.5px solid #e2e8f0; background: #ffffff;">
+                    <!-- Thông báo kết quả đặt giá -->
+                    <c:if test="${not empty sessionScope.auctionSuccess}">
+                        <div style="padding:10px 14px; border-radius:8px; background:#dcfce7; color:#15803d; font-size:13px; font-weight:600; margin-bottom:12px;">
+                                ${sessionScope.auctionSuccess}
+                        </div>
+                        <c:remove var="auctionSuccess" scope="session"/>
+                    </c:if>
+                    <c:if test="${not empty sessionScope.auctionError}">
+                        <div style="padding:10px 14px; border-radius:8px; background:#fee2e2; color:#dc2626; font-size:13px; font-weight:600; margin-bottom:12px;">
+                                ${sessionScope.auctionError}
+                        </div>
+                        <c:remove var="auctionError" scope="session"/>
+                    </c:if>
+
+                    <!-- Thanh đếm ngược & Trạng thái phiên -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; margin-bottom:14px;">
+                        <div>
+                            <div style="font-size:12px; font-weight:700; color:#64748b; text-transform:uppercase;">
+                                Phiên đấu giá trực tiếp
+                            </div>
+                            <div style="font-size:13px; color:#334155; margin-top:2px;">
+                                Kết thúc: <strong><fmt:formatDate value="${auction.endTime}" pattern="HH:mm dd/MM/yyyy"/></strong>
+                            </div>
+                        </div>
+                        <div id="auctionCountdown"
+                             data-end-time="${auction.endTime.time}"
+                             data-status="${auction.auctionStatus}"
+                             style="padding:6px 12px; border-radius:8px; background:#1e1b4b; color:#ffffff; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums;">
+                            Đang tải...
+                        </div>
+                    </div>
+
+                    <!-- Giá hiện tại & Người dẫn đầu -->
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+                        <div style="padding:12px; border-radius:10px; background:#faf5ff; border:1px solid #e9d5ff;">
+                            <div style="font-size:12px; color:#6b21a8; font-weight:600;">Giá cao nhất hiện tại</div>
+                            <div style="font-size:22px; font-weight:800; color:#581c87; margin-top:2px;">
+                                <fmt:formatNumber value="${auction.currentPrice}" pattern="#,##0"/> ₫
+                            </div>
+                            <div style="font-size:12px; color:#7e22ce; margin-top:2px;">
+                                Bước giá tối thiểu: +<fmt:formatNumber value="${auction.bidIncrement}" pattern="#,##0"/> ₫
+                            </div>
+                        </div>
+
+                        <div style="padding:12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;">
+                            <div style="font-size:12px; color:#64748b; font-weight:600;">Người đang dẫn đầu</div>
+                            <div style="font-size:15px; font-weight:700; color:#0f172a; margin-top:4px;">
+                                <c:choose>
+                                    <c:when test="${not empty auction.highestBidderId}">
+                                        <c:out value="${auction.highestBidderName}"/>
+                                        <c:if test="${not empty sessionScope.user and sessionScope.user.id eq auction.highestBidderId}">
+                                            <span style="display:inline-block; margin-left:4px; padding:2px 6px; border-radius:6px; background:#dcfce7; color:#15803d; font-size:11px;">Bạn</span>
+                                        </c:if>
+                                    </c:when>
+                                    <c:otherwise>Chưa có lượt đặt</c:otherwise>
+                                </c:choose>
+                            </div>
+                            <div style="font-size:12px; color:#64748b; margin-top:4px;">
+                                Tổng lượt trả giá: <strong>${fn:length(bidHistory)}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khu vực nhập giá đấu -->
+                    <c:choose>
+                        <c:when test="${auction.auctionStatus ne 'Active'}">
+                            <div style="padding:14px; border-radius:10px; background:#f1f5f9; text-align:center; font-weight:600; color:#475569;">
+                                Phiên đấu giá này đã kết thúc.
+                            </div>
+                        </c:when>
+
+                        <c:when test="${empty sessionScope.user}">
+                            <div style="padding:14px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; text-align:center; font-size:14px;">
+                                Vui lòng <a href="${pageContext.request.contextPath}/Login.jsp" style="color:#4f46e5; font-weight:700;">đăng nhập</a> để tham gia đấu giá.
+                            </div>
+                        </c:when>
+
+                        <c:when test="${sessionScope.user.id eq product.sellerId}">
+                            <div style="padding:12px; border-radius:10px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:13px; font-weight:600;">
+                                Đây là bài đấu giá của bạn. Người bán không thể tự đặt giá.
+                            </div>
+                        </c:when>
+
+                        <c:when test="${not empty auction.highestBidderId and sessionScope.user.id eq auction.highestBidderId}">
+                            <div style="padding:12px; border-radius:10px; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; font-size:13px; font-weight:600;">
+                                Bạn đang dẫn đầu phiên này (đã tạm giữ cọc
+                                <fmt:formatNumber value="${auction.currentDepositAmount}" pattern="#,##0"/> ₫).
+                                Nếu có người đặt cao hơn, tiền cọc sẽ hoàn ngay vào ví MangaZ Pay của bạn.
+                            </div>
+                        </c:when>
+
+                        <c:otherwise>
+                            <form action="${pageContext.request.contextPath}/auction/bid" method="POST">
+                                <input type="hidden" name="listingId" value="${product.productId}"/>
+
+                                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+                                    <span style="color:#475569;">Số dư ví MangaZ Pay:</span>
+                                    <strong style="color:#0f172a;">
+                                        <fmt:formatNumber value="${walletBalance}" pattern="#,##0"/> ₫
+                                    </strong>
+                                </div>
+
+                                <div style="display:flex; gap:8px; margin-bottom:8px;">
+                                    <input type="number"
+                                           id="bidAmountInput"
+                                           name="bidAmount"
+                                           min="${auction.nextMinBid}"
+                                           step="1000"
+                                           value="${auction.nextMinBid}"
+                                           required
+                                           style="flex:1; padding:11px 14px; border-radius:8px; border:1.5px solid #cbd5e1; font-size:16px; font-weight:700;"/>
+                                    <button type="submit"
+                                            style="padding:11px 22px; border:none; border-radius:8px; background:#4f46e5; color:#fff; font-weight:700; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <span class="material-symbols-outlined" style="font-size:18px;">gavel</span>
+                                        <span>Đặt giá ngay</span>
+                                    </button>
+                                </div>
+
+                                <!-- Nút chọn nhanh bước giá -->
+                                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                                    <button type="button" class="quick-bid-btn" data-add="0"
+                                            style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">
+                                        Giá tối thiểu (<fmt:formatNumber value="${auction.nextMinBid}" pattern="#,##0"/>₫)
+                                    </button>
+                                    <button type="button" class="quick-bid-btn" data-add="${auction.bidIncrement}"
+                                            style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">
+                                        +1 bước giá
+                                    </button>
+                                    <button type="button" class="quick-bid-btn" data-add="${auction.bidIncrement * 2}"
+                                            style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-size:12px; font-weight:600; cursor:pointer;">
+                                        +2 bước giá
+                                    </button>
+                                </div>
+
+                                <div style="padding:10px 12px; border-radius:8px; background:#f8fafc; font-size:12px; color:#475569; line-height:1.5;">
+                                    Tiền cọc tạm giữ từ ví (10%):
+                                    <strong id="depositPreview" style="color:#dc2626;">
+                                        <fmt:formatNumber value="${auction.nextMinBid * 0.1}" pattern="#,##0"/> ₫
+                                    </strong>
+                                    <br>• Hoàn cọc 100% về ví ngay lập tức nếu có người trả giá cao hơn.
+                                    <br>• Nếu thắng đấu giá, 10% tiền cọc sẽ trừ thẳng vào đơn hàng (bạn chỉ thanh toán 90% còn lại).
+                                </div>
+                            </form>
+                        </c:otherwise>
+                    </c:choose>
+
+                    <!-- Lịch sử đặt giá -->
+                    <div style="margin-top:16px; border-top:1px solid #e2e8f0; padding-top:12px;">
+                        <div style="font-size:13px; font-weight:700; color:#0f172a; margin-bottom:8px;">
+                            Lịch sử đặt giá (${fn:length(bidHistory)})
+                        </div>
+                        <c:choose>
+                            <c:when test="${empty bidHistory}">
+                                <div style="font-size:12px; color:#94a3b8;">Chưa có ai đặt giá. Hãy là người đầu tiên!</div>
+                            </c:when>
+                            <c:otherwise>
+                                <div style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+                                    <c:forEach var="b" items="${bidHistory}">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; background:#f8fafc; font-size:12px;">
+                                            <div>
+                                                <strong><c:out value="${b.bidderName}"/></strong>
+                                                <span style="color:#64748b; margin-left:6px;">
+                                            <fmt:formatDate value="${b.createdAt}" pattern="HH:mm:ss dd/MM"/>
+                                        </span>
+                                            </div>
+                                            <div style="display:flex; align-items:center; gap:8px;">
+                                                <strong style="color:#0f172a;">
+                                                    <fmt:formatNumber value="${b.bidAmount}" pattern="#,##0"/> ₫
+                                                </strong>
+                                                <c:choose>
+                                                    <c:when test="${b.bidStatus eq 'Leading'}">
+                                                        <span style="padding:2px 6px; border-radius:4px; background:#dcfce7; color:#15803d; font-weight:700;">Dẫn đầu</span>
+                                                    </c:when>
+                                                    <c:when test="${b.bidStatus eq 'Won'}">
+                                                        <span style="padding:2px 6px; border-radius:4px; background:#fef3c7; color:#b45309; font-weight:700;">Thắng cuộc</span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span style="padding:2px 6px; border-radius:4px; background:#e2e8f0; color:#475569;">Đã hoàn cọc</span>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </div>
+                                        </div>
+                                    </c:forEach>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </div>
+            </c:when>
+
+            <c:otherwise>
+
+            <form action="${pageContext.request.contextPath}/cart/add" method="POST" class="purchase-commerce-card" id="cartAddForm">
                 <input type="hidden" name="listingId" value="${product.productId}"/>
                 <div class="price-listing-row">
                     <div class="quantity-section">
@@ -151,8 +342,22 @@
                     <button class="btn-cart-square" type="submit" title="Thêm vào giỏ hàng">
                         <span class="material-symbols-outlined">shopping_cart</span>
                     </button>
+                    <button class="btn-save-shelf ${isFavorite ? 'active' : ''}"
+                            type="button"
+                            id="detailFavoriteButton"
+                            data-listing-id="${product.productId}"
+                            aria-label="Yêu thích sản phẩm"
+                            aria-pressed="${isFavorite}"
+                            title="Yêu thích">
+
+                <span class="material-symbols-outlined">
+                    ${isFavorite ? 'favorite' : 'favorite_border'}
+                </span>
+                    </button>
                 </div>
             </form>
+            </c:otherwise>
+            </c:choose>
             <div class="seller-profile-card">
                 <!-- Hàng 1: Avatar, Tên, Huy hiệu uy tín và Thời gian phản hồi -->
                 <div class="seller-top-row">
@@ -934,6 +1139,135 @@
             }
         }
     });
+    // Xử lý thêm sản phẩm vào giỏ hàng bằng Fetch API
+    const cartAddForm = document.getElementById('cartAddForm');
+    const cartToast = document.getElementById('cart-toast');
+    const cartToastMessage = document.getElementById('cart-toast-message');
+
+    let toastTimeout;
+
+    function showCartToast(message, isSuccess) {
+
+        cartToastMessage.textContent = message;
+
+        cartToast.classList.toggle('error', !isSuccess);
+        cartToast.classList.add('show');
+
+        clearTimeout(toastTimeout);
+
+        toastTimeout = setTimeout(function () {
+            cartToast.classList.remove('show');
+        }, 3000);
+    }
+
+    if (cartAddForm) {
+        cartAddForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const submitButton = cartAddForm.querySelector('.btn-cart-square');
+
+            if (submitButton.disabled) return;
+
+            try {
+                // Khóa nút và hiển thị trạng thái đang xử lý
+                submitButton.disabled = true;
+                submitButton.classList.add('loading');
+
+                const response = await fetch(cartAddForm.action, {
+                    method: 'POST',
+                    body: new URLSearchParams(new FormData(cartAddForm))
+                });
+
+                const result = await response.json();
+
+                if (response.status === 401) {
+                    window.location.href = contextPath + '/login';
+                    return;
+                }
+
+                if (!response.ok || !result.success) {
+                    showCartToast(
+                        result.message || 'Không thể thêm sản phẩm vào giỏ hàng!',
+                        false
+                    );
+                    return;
+                }
+
+                // Cập nhật số lượng trên Header
+                const cartItemCount = document.getElementById('cart-item-count');
+
+                if (cartItemCount) {
+                    cartItemCount.textContent = result.cartItemCount;
+                    cartItemCount.style.display =
+                        result.cartItemCount > 0 ? 'flex' : 'none';
+                }
+
+                showCartToast(result.message, true);
+
+            } catch (error) {
+                console.error('Add to cart error:', error);
+                showCartToast('Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng!', false);
+
+            } finally {
+                // Mở khóa nút sau khi xử lý xong
+                submitButton.disabled = false;
+                submitButton.classList.remove('loading');
+            }
+        });
+    }
+    // Đếm ngược thời gian đấu giá & tính tiền cọc 10% theo mức giá nhập
+    const countdownEl = document.getElementById('auctionCountdown');
+    if (countdownEl) {
+        const endTimeMs = parseInt(countdownEl.dataset.endTime, 10);
+        const status = countdownEl.dataset.status;
+
+        function updateCountdown() {
+            if (status !== 'Active') {
+                countdownEl.textContent = 'Đã kết thúc';
+                return;
+            }
+            const diff = endTimeMs - Date.now();
+            if (diff <= 0) {
+                countdownEl.textContent = 'Hết giờ - Đang chốt đơn...';
+                setTimeout(() => window.location.reload(), 1500);
+                return;
+            }
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+            countdownEl.textContent =
+                (days > 0 ? days + 'd ' : '') +
+                String(hours).padStart(2, '0') + ':' +
+                String(mins).padStart(2, '0') + ':' +
+                String(secs).padStart(2, '0');
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    }
+
+    const bidInput = document.getElementById('bidAmountInput');
+    const depositPreview = document.getElementById('depositPreview');
+    if (bidInput && depositPreview) {
+        const baseMinBid = parseFloat(bidInput.min) || 0;
+
+        function refreshDepositPreview() {
+            const val = parseFloat(bidInput.value) || 0;
+            const deposit = Math.ceil(val * 0.1);
+            depositPreview.textContent = new Intl.NumberFormat('vi-VN').format(deposit) + ' ₫';
+        }
+
+        bidInput.addEventListener('input', refreshDepositPreview);
+
+        document.querySelectorAll('.quick-bid-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const extra = parseFloat(btn.dataset.add) || 0;
+                bidInput.value = baseMinBid + extra;
+                refreshDepositPreview();
+            });
+        });
+    }
 </script>
 </body>
 </html>

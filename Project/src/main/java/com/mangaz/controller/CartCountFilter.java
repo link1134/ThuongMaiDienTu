@@ -21,19 +21,14 @@ public class CartCountFilter extends HttpFilter implements Filter {
             HttpServletResponse response,
             FilterChain chain
     ) throws IOException, ServletException {
-
         User user = (User) request.getSession().getAttribute("user");
-
         if (user != null) {
             CartDAO cartDAO = new CartDAO();
-
             int cartItemCount = cartDAO.getCartItemCount(user.getId());
-
             request.setAttribute("cartItemCount", cartItemCount);
         } else {
             request.setAttribute("cartItemCount", 0);
         }
-
         chain.doFilter(request, response);
     }
 }

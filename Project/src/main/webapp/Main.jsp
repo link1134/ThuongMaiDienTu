@@ -19,23 +19,11 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Main.css"/>
 </head>
 <body class="site-body"> <!-- BEGIN: SiteHeader -->
-<jsp:include page="/common/header.jsp"/> <!-- END: SiteHeader --> <!-- BEGIN: Segmented Mall/Shop Switcher -->
-<%--<section class="mode-switch-section">--%>
-<%--    <div class="segmented-switcher-group">--%>
-<%--        <button class="switcher-pill-btn active-pill" type="button"> Manga--%>
-<%--            Mall--%>
-<%--        </button>--%>
-<%--        <button class="switcher-pill-btn inactive-pill" type="button"> Manga Shop</button>--%>
-<%--    </div>--%>
-<%--</section> <!-- END: Segmented Mall/Shop Switcher --> <!-- BEGIN: Main Page Content -->--%>
+<jsp:include page="/common/header.jsp"/>
 <main class="main-page-container"> <!-- Hero Section -->
     <section class="hero-showcase-section">
         <div class="hero-text-column">
             <h1 class="hero-headline"> Manga là linh hồn<br/> Sàn là điểm hẹn. </h1>
-            <div class="hero-cta-group">
-                <button class="btn-primary-action" type="button"> Khám phá</button>
-                <button class="btn-secondary-action" type="button"> Tham gia bán hàng</button>
-            </div>
             <div class="hero-metric-stats">
                 <div class="metric-item">
                     <p class="metric-value">100+</p>
@@ -99,18 +87,25 @@
             </div>
         </div>
     </section> <!-- Featured Products Grid & Tabs -->
-    <section class="products-showcase-section"> <!-- Filter Tabs -->
+    <section id="featured-products" class="products-showcase-section"> <!-- Filter Tabs -->
         <%--        <h2 class="display-section-title">Sản phẩm mới nhất</h2>--%>
 
         <div class="category-tabs-bar">
-            <!-- Giữ các tab hiện tại nếu bạn vẫn muốn sử dụng -->
-            <button class="category-tab-btn active-tab" type="button">
+            <a href="${pageContext.request.contextPath}/main?tab=latest#featured-products"
+               class="category-tab-btn ${empty activeTab or activeTab eq 'latest' ? 'active-tab' : ''}">
                 Mới nhất
-            </button>
-            <button class="category-tab-btn" type="button">Đánh giá tốt nhất</button>
-            <button class="category-tab-btn" type="button">Giá tốt nhất</button>
-<%--            <button class="category-tab-btn" type="button">AMAKstore</button>--%>
-<%--            <button class="category-tab-btn" type="button">FAHASA</button>--%>
+            </a>
+            <a href="${pageContext.request.contextPath}/main?tab=best-rated#featured-products"
+               class="category-tab-btn ${activeTab eq 'best-rated' ? 'active-tab' : ''}">
+                Đánh giá tốt nhất
+            </a>
+            <%--            <a href="${pageContext.request.contextPath}/main?tab=on-sale#featured-products"--%>
+            <%--               class="category-tab-btn ${activeTab eq 'on-sale' ? 'active-tab' : ''}">--%>
+            <%--                Đang giảm giá--%>
+            <%--            </a>--%>
+
+            <%--            <button class="category-tab-btn" type="button">AMAKstore</button>--%>
+            <%--            <button class="category-tab-btn" type="button">FAHASA</button>--%>
         </div><!-- 9 Product Cards Grid -->
         <div class="product-grid">
             <c:choose>
@@ -147,15 +142,15 @@
                             <span class="product-condition">
                                 Rất tốt
                             </span>
-                                <button class="bookmark-btn ${favoriteIds.contains(product.listingId) ? 'active' : ''}"
-                                        type="button"
-                                        data-listing-id="${product.listingId}"
-                                        aria-label="Lưu sản phẩm"
-                                        aria-pressed="${favoriteIds.contains(product.listingId)}">
+                                    <button class="bookmark-btn ${favoriteIds.contains(product.listingId) ? 'active' : ''}"
+                                            type="button"
+                                            data-listing-id="${product.listingId}"
+                                            aria-label="Lưu sản phẩm"
+                                            aria-pressed="${favoriteIds.contains(product.listingId)}">
                                     <span class="material-symbols-outlined">
                                         favorite
                                     </span>
-                                </button>
+                                    </button>
                                 </div>
                             </div>
 
@@ -183,7 +178,17 @@
                                     <c:out value="${product.title}"/>
                                 </h3>
                                 <span class="product-overall-rate">
-                                    Đánh giá chung <h5 class="positive-rate">Tích cực (120 đánh giá/bình luận)</h5>
+                                    Đánh giá chung
+                                    <h5 class="${product.overallSentimentCssClass}">
+                                        <c:choose>
+                                            <c:when test="${product.totalComments gt 0}">
+                                                ${product.overallSentimentLabel} (${product.totalComments} đánh giá/bình luận)
+                                            </c:when>
+                                            <c:otherwise>
+                                                Chưa có đánh giá
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </h5>
                                 </span>
                                 <div class="product-price">
                                     <span>Giá niêm yết</span>
@@ -217,128 +222,15 @@
 
                 <c:otherwise>
                     <div class="search-empty-state">
-                        <h3>Chưa có sản phẩm</h3>
-                        <p>Hiện tại chưa có bài đăng nào được đăng bán.</p>
+                        <h3>Chưa có sản phẩm phù hợp</h3>
+                        <p>${activeTab eq 'best-rated' ? 'Hiện tại chưa có sản phẩm nào đạt đánh giá tích cực.' : 'Hiện tại chưa có bài đăng nào được đăng bán.'}</p>
                     </div>
                 </c:otherwise>
             </c:choose>
 
         </div>
     </section> <!-- Highlighted Manga Shops Section -->
-    <section class="shops-display-section">
-        <h2 class="display-section-title">Manga Shop nổi bật</h2>
-        <div class="shops-card-grid"> <!-- Shop 1 -->
-            <div class="shop-merchant-card">
-                <div>
-                    <div class="shop-banner-box"><img alt="Colorful abstract marble banner background"
-                                                      class="shop-banner-img"
-                                                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHahm6kfhKaqr9CB1ChZI9h2mTduot_cGuYibH5VwsaiRO1NiKvcYzYoWovb721Wj2aF7rTgo5TdEGNNENjeEBrk3vSnqLR-t7G4k1FWEulsruK9lZwPW4SgQqyUNnJ4x8Bw8KjoVl8rfHeS41_9xITC-Ulw8tQHNw9E5sS5qAiYwC7z92l0ha2t9rk8FOlvbt6IKVi0l5qQ37fZtQZ5gADDldFuZzHrSYy5lFtng"/>
-                    </div>
-                    <div class="shop-profile-body">
-                        <div class="shop-avatar-frame"><img alt="Avatar profile of SHop mang cu"
-                                                            class="shop-avatar-img"
-                                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCqhnW2FpevOzFHgnuiAjfSm0QKMWNAnvU-QmgyYBt2M75sZ0Cp3dDdjmWOE0p4V8kzT49GOQD6Tv5xVTNirQVI3RmyKzcx7iu1BK1wjf6cHCC_EdMV8etCgWS9C5lW7Cx3fWMxVMn1TIqb4j7qC4ivhk8Z9Y8syTLFbw-OwHXvfwvwLgL4U8fAq3v1O_-ZyYNvbEdm9l7inGkkwjVd5GUrsPi8wYwAW23e4XSTj5Zs"/>
-                        </div>
-                        <h3 class="shop-display-name">SHop măng củ</h3>
-                    </div>
-                </div>
-                <div class="shop-action-box">
-                    <button class="btn-follow-shop" type="button">+ Follow</button>
-                </div>
-            </div> <!-- Shop 2 -->
-            <div class="shop-merchant-card">
-                <div>
-                    <div class="shop-banner-box bg-dark-slate"><img alt="Checkerboard optical illusion banner"
-                                                                    class="shop-banner-img"
-                                                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuChL7E5IFTHYwzUd8IFUNEr_ob1mZ5T1t_cHc76N9lOZ4NDcaCbTCU0hZd81xie92qj2hpqTKBTHhdQgP6AOCbSEuoq4mllRsulLTqhVQJFzrO7VQmh6JKDHihhV1RaN_ahCQ2Jlddmr6NN3HqzNKC6MhPypeIqYIzpLG6dOw5DsH86A8Wc3zGtxpAMLfquGMt_uT2KjgVnOcGAB-A_uDSZWSf07owDOu3ixPpOHT0"/>
-                    </div>
-                    <div class="shop-profile-body">
-                        <div class="shop-avatar-frame"><img alt="Avatar profile of O day ban manga"
-                                                            class="shop-avatar-img"
-                                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAL2LVTsN_UFVfeEqNVcR7UcUfpichnFu10jeXYZArBu1Om2wq-3xi5QetdI3fJIaW1rsR6oEX3msd2xrj3hAteiguyBmh04pcaUN4MtODmU42ok013J_ctij13GaRmykJadqzVr2FPep7DUN148P8OE_PSamFdEQIhhPKBXKzrxZSyT7vhTNgmEO5BaANz5dKUMAeW6xiUSgBQfbBe6GwTNWh4y1X0GofylYci5L4"/>
-                        </div>
-                        <h3 class="shop-display-name">Ở đây bán manga</h3>
-                    </div>
-                </div>
-                <div class="shop-action-box">
-                    <button class="btn-followed-shop" type="button">+
-                        Followed
-                    </button>
-                </div>
-            </div> <!-- Shop 3 -->
-            <div class="shop-merchant-card">
-                <div>
-                    <div class="shop-banner-box bg-indigo-deep"><img alt="Neon glowing wavy pattern banner"
-                                                                     class="shop-banner-img"
-                                                                     src="https://lh3.googleusercontent.com/aida-public/AB6AXuByfCyu5RyvdozKFQ0vsZDbSlUsfUwkDPG_qgpZ9LbJ044yvFcPrbmtFJGYacvI2dZC7LODvpHQdLwbj82PR_SKHzNHx7r5cdCKXwqSZArWgcZpuhjR3C3tsb8gsHUImwDvfmubQrJNu7ON5-L_xASAAhQaJ2mtbcC7zz4NcoekBynXvQrgWE2LToi9cLQP3FLuT1wvAe1F8gy2lGHjRraaFfea49ohp50EdcRzLBg"/>
-                    </div>
-                    <div class="shop-profile-body">
-                        <div class="shop-avatar-frame"><img alt="Avatar profile of Ong gia ton kho"
-                                                            class="shop-avatar-img"
-                                                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDlw5WqBxvkzVmAKmSzTAcwYQB1f1NyQkAg792ONZRd457r02zRIxdq-_ONNZcA5gdWuGgdKgn3cJcQ_rIkRcCpWjE87pRspIKNEXKQTVWVp_UQJqy5d3VQVnXWzyAiJHmhpZD6zY0e9wuRG2vGatTzxO4u7t6sdcOX3wNLz44i_m7nbHuwyqHcUqjEkWaMMUZF60PXZHM17lECbmTikgQLaIM7tszLEVSqDc1L5JQ"/>
-                        </div>
-                        <h3 class="shop-display-name">Ông già tồn kho</h3>
-                    </div>
-                </div>
-                <div class="shop-action-box">
-                    <button class="btn-follow-shop" type="button">+ Follow</button>
-                </div>
-            </div>
-        </div>
-    </section> <!-- Official Mall Shops Section -->
-    <section class="shops-display-section">
-        <h2 class="display-section-title">Các Shop Mall</h2>
-        <div class="shops-card-grid"> <!-- Mall 1: Kim Đồng -->
-            <div class="shop-merchant-card">
-                <div>
-                    <div class="mall-banner-brand-box bg-blue-adidas"> <span
-                            class="material-symbols-outlined mall-brand-icon">eco</span> <span
-                            class="mall-brand-wordmark">adidas</span></div>
-                    <div class="shop-profile-body">
-                        <div class="shop-avatar-frame red-kd-avatar"> <span
-                                class="kd-avatar-text">★<br/>KD</span></div>
-                        <h3 class="shop-display-name">Kim Đồng</h3>
-                    </div>
-                </div>
-                <div class="shop-action-box">
-                    <button class="btn-follow-shop" type="button">+ Follow</button>
-                </div>
-            </div> <!-- Mall 2: NXB Trẻ -->
-            <div class="shop-merchant-card">
-                <div>
-                    <div class="shop-banner-box bg-amber-soft"><img
-                            alt="Vietnamese historical illustrated collection banner" class="shop-banner-img"
-                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCqocf_cRPHMYE_eiIHYKiFBT_kJffgschPUxB9Rxrzg8iQ8Bx3SJo-mLm1BxpUp0ez_IboViw0mEC8iIre_uZ_mKI1xtkTdxCOyylyuZJh5utVBIS-uV71IO--n4bqQOadh7LjNm9DyRQln15q71cK9WrQ9TbhP1ab4Ph-FfURlOaHk3w_A1-W4fl5QOTUtVlegzzONLITv5NUgRkb8NCG5WaGPtAhULlXbPKpR1Y"/>
-                    </div>
-                    <div class="shop-profile-body">
-                        <div class="shop-avatar-frame amber-tre-avatar"> <span
-                                class="material-symbols-outlined tre-book-avatar-icon">menu_book</span></div>
-                        <h3 class="shop-display-name">Nhà xuất bản trẻ</h3>
-                    </div>
-                </div>
-                <div class="shop-action-box">
-                    <button class="btn-followed-shop" type="button">+
-                        Followed
-                    </button>
-                </div>
-            </div> <!-- Mall 3: AMAK Store -->
-            <div class="shop-merchant-card">
-                <div>
-                    <div class="shop-banner-box bg-slate-dark"><img alt="AMAK store anime merchandise banner"
-                                                                    class="shop-banner-img"
-                                                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuC2oeG3h1YXWQBlRQFIg5_ZwUKX04W01oTdaviTJYwRjamSj4k8VvOQS5-2AVrIxfLb-0SUpLIMFboVLDtvumWHVjuuiaDF-yNm_FvoqiThthJ3icCI20_Ue095BprVxezziPMvb7HhfbPi2RpSBLAHGVVR28gDlxr-JSIwJ3F9oLmQM36QI9JBuZyvqGmHng6lo4d-fz6opb62BL8ee80YjxrssoXjzUxUR6c6Uqk"/>
-                    </div>
-                    <div class="shop-profile-body">
-                        <div class="shop-avatar-frame slate-amak-avatar"> AMAK</div>
-                        <h3 class="shop-display-name">AMAKA store</h3>
-                    </div>
-                </div>
-                <div class="shop-action-box">
-                    <button class="btn-follow-shop" type="button">+ Follow</button>
-                </div>
-            </div>
-        </div>
-    </section>
+
 </main> <!-- END: Main Page Content --> <!-- BEGIN: SiteFooter -->
 <footer class="site-main-footer">
     <div class="footer-inner-shell">
@@ -422,6 +314,7 @@
             if (!menu.contains(e.target)) menu.classList.remove("open");
         });
     })();
+
     // Xử lý nút yêu thích
     function updateFavoriteCount(count) {
         const favoriteLink = document.querySelector('.header-favorite');
@@ -479,7 +372,7 @@
 
                 // Cập nhật trạng thái trái tim
                 button.classList.toggle('active', result.isFavorite);
-                button.setAttribute('aria-pressed',result.isFavorite);
+                button.setAttribute('aria-pressed', result.isFavorite);
                 updateFavoriteCount(result.favoriteCount);
 
             } catch (error) {

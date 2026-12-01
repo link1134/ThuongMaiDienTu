@@ -1137,3 +1137,72 @@ a.buy-btn {
     text-align: center;
     color: #64748b;
 }
+select.filter-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    font-family: inherit;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23454557' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+select.filter-select.has-value {
+    border: 1.5px solid #c7c4ff;
+    background-color: #f6f5ff;
+    color: #5550e8;
+    font-weight: 600;
+}
+
+select.sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 22px;
+    font-family: inherit;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23454557' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+}
+
+.filter-reset-btn {
+    padding: 7px 12px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.filter-reset-btn:hover {
+    border-color: #ef4444;
+    color: #ef4444;
+    background: #fef2f2;
+}
+
+.bookmark-btn.active {
+    color: #ef4444;
+}
+
+.product-overall-rate {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: rgb(119, 119, 140);
+    margin-bottom: 8px;
+}
+
+.product-overall-rate h5 {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+}
+
+.positive-rate { color: #16A34A !important; }
+.negative-rate { color: #DC2626 !important; }
+.neutral-rate  { color: #64748B !important; }

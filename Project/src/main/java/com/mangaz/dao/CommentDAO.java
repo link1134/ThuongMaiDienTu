@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.mangaz.model.Listing;
+import java.util.Collections;
 
 public class CommentDAO {
     // Lấy danh sách bình luận (gồm cả cây trả lời) theo ListingId
@@ -182,5 +184,66 @@ public class CommentDAO {
             }
         }
         return false;
+    }
+    public void populateSentimentSummary(List<Listing> listings) {
+        if (listings == null || listings.isEmpty()) {
+            return;
+        }
+
+        Map<Integer, Listing> listingMap = new HashMap<>();
+        for (Listing item : listings) {
+            listingMap.put(item.getListingId(), item);
+        }
+
+        String placeholders = String.join(",", Collections.nCopies(listingMap.size(), "?"));
+        String sql = """
+        SELECT ListingId,
+               COUNT(*) AS TotalComments,
+               SUM(CASE WHEN UPPER(LTRIM(RTRIM(Sentiment))) IN ('POSITIVE', 'POS') THEN 1 ELSE 0 END) AS PositiveCount,
+               SUM(CASE WHEN UPPER(LTRIM(RTRIM(Sentiment))) IN ('NEGATIVE', 'NEG') THEN 1 ELSE 0 END) AS NegativeCount,
+               SUM(CASE WHEN UPPER(LTRIM(RTRIM(Sentiment))) IN ('NEUTRAL', 'NEU') THEN 1 ELSE 0 END) AS NeutralCount
+        FROM dbo.ListingComments
+        WHERE ListingId IN (%s)
+        GROUP BY ListingId
+    """.formatted(placeholders);
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            int idx = 1;
+            for (Integer listingId : listingMap.keySet()) {
+                ps.setInt(idx++, listingId);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int listingId = rs.getInt("ListingId");
+                    int total = rs.getInt("TotalComments");
+                    int pos = rs.getInt("PositiveCount");
+                    int neg = rs.getInt("NegativeCount");
+                    int neu = rs.getInt("NeutralCount");
+
+                    Listing listing = listingMap.get(listingId);
+                    if (listing == null || total <= 0) {
+                        continue;
+                    }
+
+                    listing.setTotalComments(total);
+
+                    if (pos > neg && pos >= neu) {
+                        listing.setOverallSentimentLabel("Tích cực");
+                        listing.setOverallSentimentCssClass("positive-rate");
+                    } else if (neg > pos && neg >= neu) {
+                        listing.setOverallSentimentLabel("Tiêu cực");
+                        listing.setOverallSentimentCssClass("negative-rate");
+                    } else {
+                        listing.setOverallSentimentLabel("Trung tính");
+                        listing.setOverallSentimentCssClass("neutral-rate");
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

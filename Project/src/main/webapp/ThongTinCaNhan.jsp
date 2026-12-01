@@ -83,7 +83,13 @@
                         </div>
                         <span class="count-pill"><fmt:formatNumber value="${totalOrdersCount}" pattern="00"/> mục</span>
                     </a>
-
+                    <a href="#walletSection" class="sidebar-nav-item"
+                       data-section="wallet">
+                        <div class="nav-left-meta">
+                            <span class="material-symbols-outlined">account_balance_wallet</span>
+                            <span>MangaZ Pay</span>
+                        </div>
+                    </a>
                     <a href="#addressSection" class="sidebar-nav-item"
                        data-section="address">
                         <div class="nav-left-meta"><span class="material-symbols-outlined">local_shipping</span>
@@ -282,7 +288,9 @@
                                                     Mua lại
                                                 </a>
                                             </c:if>
-                                            <button type="button" class="btn-order btn-order-detail">
+                                            <button type="button"
+                                                    class="btn-order btn-order-detail"
+                                                    onclick="openOrderDetail('orderModal-${order.orderId}')">
                                                 Xem chi tiết
                                             </button>
                                             <c:if test="${(order.status eq 'Pending' || order.status eq 'Processing')
@@ -295,6 +303,122 @@
                                             </c:if>
                                         </div>
                                     </div>
+                                    <!-- Modal chi tiết đơn hàng -->
+                                    <div id="orderModal-${order.orderId}" class="order-modal">
+                                        <div class="order-modal-content">
+
+                                            <div class="order-modal-header">
+                                                <h2>Chi tiết đơn hàng #${order.orderId}</h2>
+                                                <button type="button"
+                                                        class="order-modal-close"
+                                                        onclick="closeOrderDetail('orderModal-${order.orderId}')">
+                                                    &times;
+                                                </button>
+                                            </div>
+
+                                            <!-- Thông tin đơn hàng -->
+                                            <div class="order-modal-section">
+                                                <h3>Thông tin đơn hàng</h3>
+
+                                                <p>
+                                                    <strong>Ngày đặt:</strong>
+                                                    <fmt:formatDate value="${order.createdAt}"
+                                                                    pattern="dd/MM/yyyy HH:mm"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Trạng thái:</strong>
+                                                    <c:out value="${order.status}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Phương thức thanh toán:</strong>
+                                                    <c:out value="${order.paymentMethod}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Phương thức giao hàng:</strong>
+                                                    <c:out value="${order.deliveryMethod}"/>
+                                                </p>
+                                            </div>
+
+                                            <!-- Thông tin nhận hàng -->
+                                            <div class="order-modal-section">
+                                                <h3>Thông tin nhận hàng</h3>
+
+                                                <p>
+                                                    <strong>Người nhận:</strong>
+                                                    <c:out value="${order.recipientName}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Số điện thoại:</strong>
+                                                    <c:out value="${order.phoneNumber}"/>
+                                                </p>
+
+                                                <p>
+                                                    <strong>Địa chỉ:</strong>
+                                                    <c:out value="${order.shippingAddress}"/>
+                                                </p>
+                                            </div>
+
+                                            <!-- Danh sách sản phẩm -->
+                                            <div class="order-modal-section">
+                                                <h3>Sản phẩm đã đặt</h3>
+
+                                                <c:forEach var="detail" items="${order.details}">
+                                                    <div class="order-modal-product">
+
+                                                        <img src="${pageContext.request.contextPath}${detail.productImageUrl}"
+                                                             alt="<c:out value='${detail.productTitle}'/>"
+                                                             onerror="this.src='https://picsum.photos/200/300'">
+                                                        <span class="order-product-quantity">x${detail.quantity}</span>
+
+                                                        <div class="order-modal-product-info">
+                                                            <strong>
+                                                                <c:out value="${detail.productTitle}"/>
+                                                            </strong>
+
+                                                            <p>Số lượng: ${detail.quantity}</p>
+
+                                                            <p>
+                                                                Đơn giá:
+                                                                <fmt:formatNumber value="${detail.price}"
+                                                                                  pattern="#,##0"/> ₫
+                                                            </p>
+                                                        </div>
+
+                                                        <strong>
+                                                            <fmt:formatNumber
+                                                                    value="${detail.price * detail.quantity}"
+                                                                    pattern="#,##0"/> ₫
+                                                        </strong>
+
+                                                    </div>
+                                                </c:forEach>
+                                            </div>
+
+                                            <!-- Tổng thanh toán -->
+                                            <div class="order-modal-total">
+                                                <p>
+                                                    Phí vận chuyển:
+                                                    <strong>
+                                                        <fmt:formatNumber value="${order.shippingFee}"
+                                                                          pattern="#,##0"/> ₫
+                                                    </strong>
+                                                </p>
+
+                                                <p class="order-modal-grand-total">
+                                                    Tổng thanh toán:
+                                                    <strong>
+                                                        <fmt:formatNumber value="${order.totalAmount}"
+                                                                          pattern="#,##0"/> ₫
+                                                    </strong>
+                                                </p>
+                                            </div>
+
+                                        </div>
+                                    </div>
                                 </div>
                             </c:forEach>
                         </c:otherwise>
@@ -304,6 +428,150 @@
                         <span class="material-symbols-outlined" style="font-size: 48px; color: #ccc;">search_off</span>
                         <p style="margin-top: 10px;">Không tìm thấy đơn hàng nào ở trạng thái này.</p>
                     </div>
+                </div>
+
+            </div>
+            <!-- MangaZ Pay Wallet -->
+            <div class="card-panel management-section" id="walletSection">
+                <div class="card-head-row">
+                    <div>
+                        <h2 class="card-main-title">MangaZ Pay</h2>
+                        <p style="color: #777; margin-top: 5px;">
+                            Ví thanh toán nội bộ của MangaZ
+                        </p>
+                    </div>
+                </div>
+
+                <div style="
+                    background: linear-gradient(135deg, #29245c, #5146a5);
+                    color: white;
+                    padding: 30px;
+                    border-radius: 12px;
+                    margin-top: 15px;
+                ">
+                    <div style="font-size: 14px; opacity: 0.85;">
+                        SỐ DƯ KHẢ DỤNG
+                    </div>
+
+                    <div style="font-size: 32px; font-weight: bold; margin-top: 10px;">
+                        <fmt:formatNumber
+                                value="${walletBalance}"
+                                pattern="#,##0.##"/> ₫
+                    </div>
+
+                    <div style="font-size: 13px; margin-top: 20px; opacity: 0.85;">
+                        <span class="material-symbols-outlined"
+                              style="font-size: 16px; vertical-align: middle;">
+                            verified_user
+                        </span>
+                        Tiền hoàn từ các đơn hàng đã thanh toán
+                    </div>
+                </div>
+
+                <p style="color: #777; font-size: 14px; margin-top: 15px;">
+                    Số dư MangaZ Pay được sử dụng để thanh toán cho các đơn hàng
+                    tiếp theo. Hiện tại ví chỉ nhận tiền hoàn từ đơn hàng bị hủy,
+                    chưa hỗ trợ nạp tiền.
+                </p>
+
+                <!-- Lịch sử giao dịch -->
+                <div style="margin-top: 30px;">
+                    <h3 style="font-size: 18px; margin-bottom: 15px;">
+                        Lịch sử giao dịch
+                    </h3>
+
+                    <c:choose>
+                        <c:when test="${not empty walletTransactions}">
+                            <div style="overflow-x: auto;">
+                                <table style="
+                                    width: 100%;
+                                    border-collapse: collapse;
+                                    text-align: left;
+                                ">
+                                    <thead>
+                                    <tr style="background: #f5f5f5;">
+                                        <th style="padding: 12px;">Giao dịch</th>
+                                        <th style="padding: 12px;">Mã đơn hàng</th>
+                                        <th style="padding: 12px;">Số tiền</th>
+                                        <th style="padding: 12px;">Số dư sau GD</th>
+                                        <th style="padding: 12px;">Thời gian</th>
+                                    </tr>
+                                    </thead>
+
+                                    <tbody>
+                                    <c:forEach var="transaction"
+                                               items="${walletTransactions}">
+                                        <tr style="border-bottom: 1px solid #eee;">
+                                            <td style="padding: 12px;">
+                                                <c:choose>
+                                                    <c:when test="${transaction.transactionType == 'Refund'}">
+                                                        Hoàn tiền
+                                                    </c:when>
+                                                    <c:when test="${transaction.transactionType == 'Payment'}">
+                                                        Thanh toán
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        ${transaction.transactionType}
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </td>
+
+                                            <td style="padding: 12px;">
+                                                <c:choose>
+                                                    <c:when test="${not empty transaction.orderId and transaction.orderId > 0}">
+                                                        #${transaction.orderId}
+                                                    </c:when>
+                                                    <c:when test="${not empty transaction.auctionId and transaction.auctionId > 0}">
+                                                        Đấu giá #${transaction.auctionId}
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <c:out value="${transaction.description}" default="—"/>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </td>
+
+                                            <td style="
+                                                    padding: 12px;
+                                                    font-weight: bold;
+                                                    color: ${transaction.transactionType == 'Refund' ? '#198754' : '#dc3545'};
+                                                    ">
+                                                <c:if test="${transaction.transactionType == 'Refund'}">+</c:if>
+                                                <c:if test="${transaction.transactionType == 'Payment'}">-</c:if>
+                                                <fmt:formatNumber
+                                                        value="${transaction.amount}"
+                                                        pattern="#,##0.##"/> ₫
+                                            </td>
+
+                                            <td style="padding: 12px;">
+                                                <fmt:formatNumber
+                                                        value="${transaction.balanceAfter}"
+                                                        pattern="#,##0.##"/> ₫
+                                            </td>
+
+                                            <td style="padding: 12px;">
+                                                <fmt:formatDate
+                                                        value="${transaction.createdAt}"
+                                                        pattern="dd/MM/yyyy HH:mm"/>
+                                            </td>
+                                        </tr>
+                                    </c:forEach>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </c:when>
+
+                        <c:otherwise>
+                            <p style="
+                                color: #888;
+                                text-align: center;
+                                padding: 25px;
+                                background: #f8f8f8;
+                                border-radius: 8px;
+                            ">
+                                Chưa có giao dịch nào.
+                            </p>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
 
             </div>
@@ -649,8 +917,8 @@
                         </div>
 
                         <div class="setting-right">
-        <span class="material-symbols-outlined setting-arrow"
-              id="passwordToggleIcon">keyboard_arrow_down</span>
+                        <span class="material-symbols-outlined setting-arrow"
+                              id="passwordToggleIcon">keyboard_arrow_down</span>
                         </div>
                     </div>
 
@@ -787,7 +1055,23 @@
 
     </form>
 </dialog>
+<!-- Popup xem chi tiết đơn hàng -->
+<dialog id="orderDetailDialog" class="order-detail-dialog">
+    <div class="od-modal-shell">
+        <div class="od-modal-topbar">
+            <h3>Chi tiết đơn hàng</h3>
+            <button type="button" id="closeOrderDetailTop" class="od-close-icon" aria-label="Đóng">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
 
+        <div id="orderDetailBody" class="od-modal-body"></div>
+
+        <div class="od-modal-footer">
+            <button type="button" id="closeOrderDetailBtn" class="btn-order">Đóng</button>
+        </div>
+    </div>
+</dialog>
 <style>
     #cancelOrderDialog::backdrop {
         background: rgba(0, 0, 0, 0.5);
@@ -1108,6 +1392,89 @@
             favoriteCountElement.textContent = count;
         }
     }
+    // Mở modal chi tiết đơn hàng
+    function openOrderDetail(modalId) {
+        const modal = document.getElementById(modalId);
+
+        if (modal) {
+            modal.style.display = "flex";
+            document.body.style.overflow = "hidden";
+        }
+    }
+
+    // Đóng modal chi tiết đơn hàng
+    function closeOrderDetail(modalId) {
+        const modal = document.getElementById(modalId);
+
+        if (modal) {
+            modal.style.display = "none";
+            document.body.style.overflow = "";
+        }
+    }
+
+    // Đóng modal khi nhấn ra bên ngoài
+    document.addEventListener("click", function(event) {
+        if (event.target.classList.contains("order-modal")) {
+            closeOrderDetail(event.target.id);
+        }
+    });
+
+    // Đóng modal khi nhấn phím ESC
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            document.querySelectorAll(".order-modal").forEach(function(modal) {
+                if (modal.style.display === "flex") {
+                    closeOrderDetail(modal.id);
+                }
+            });
+        }
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const detailDialog = document.getElementById("orderDetailDialog");
+        const detailBody = document.getElementById("orderDetailBody");
+        const closeTopBtn = document.getElementById("closeOrderDetailTop");
+        const closeBottomBtn = document.getElementById("closeOrderDetailBtn");
+
+        if (!detailDialog || !detailBody) return;
+
+        // Mở popup khi bấm nút "Xem chi tiết" trên từng card đơn hàng
+        document.addEventListener("click", function (event) {
+            const detailBtn = event.target.closest(".btn-order-detail");
+            if (!detailBtn) return;
+
+            const orderCard = detailBtn.closest(".order-card");
+            const template = orderCard ? orderCard.querySelector(".order-detail-template") : null;
+            if (!template) return;
+
+            detailBody.innerHTML = "";
+            detailBody.appendChild(template.content.cloneNode(true));
+            detailDialog.showModal();
+        });
+
+        function closeDetailDialog() {
+            if (detailDialog.open) {
+                detailDialog.close();
+            }
+        }
+
+        if (closeTopBtn) closeTopBtn.addEventListener("click", closeDetailDialog);
+        if (closeBottomBtn) closeBottomBtn.addEventListener("click", closeDetailDialog);
+
+        // Đóng khi bấm ra ngoài khung dialog
+        detailDialog.addEventListener("click", function (event) {
+            const rect = detailDialog.getBoundingClientRect();
+            const isOutside =
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom;
+            if (isOutside) {
+                closeDetailDialog();
+            }
+        });
+    });
 </script>
 </body>
 </html>

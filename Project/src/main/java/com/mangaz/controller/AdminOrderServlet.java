@@ -108,4 +108,64 @@ public class AdminOrderServlet extends HttpServlet {
             );
         }
     }
+
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) throws ServletException, IOException {
+
+        request.setCharacterEncoding("UTF-8");
+
+        // 1. Kiểm tra đăng nhập
+        HttpSession session = request.getSession(false);
+
+        if (session == null
+                || !(session.getAttribute("user") instanceof User)) {
+
+            response.sendRedirect(
+                    request.getContextPath() + "/login"
+            );
+            return;
+        }
+
+        // 2. Kiểm tra quyền Admin
+        User user = (User) session.getAttribute("user");
+
+        if (!"Admin".equalsIgnoreCase(user.getRole())) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
+        // 3. Lấy dữ liệu từ form
+        try {
+            int orderId = Integer.parseInt(
+                    request.getParameter("orderId")
+            );
+
+            String newStatus = request.getParameter("newStatus");
+
+            // 4. Gọi DAO cập nhật trạng thái
+            boolean success = orderDAO.updateOrderStatusByAdmin(
+                    orderId,
+                    user.getId(),
+                    newStatus
+            );
+
+            // 5. Quay lại trang quản lý đơn hàng
+            String result = success ? "success" : "error";
+
+            response.sendRedirect(
+                    request.getContextPath()
+                            + "/admin/orderManager?update=" + result
+            );
+
+        } catch (NumberFormatException e) {
+
+            response.sendRedirect(
+                    request.getContextPath()
+                            + "/admin/orderManager?update=error"
+            );
+        }
+    }
 }

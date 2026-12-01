@@ -2157,3 +2157,277 @@ body.site-body {
 .btn-cancel-order:hover {
     background: #fef2f2;
 }
+
+/* ==================== ORDER DETAIL MODAL ==================== */
+
+.order-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    font-family: var(--font-sans);
+}
+
+.order-modal-content {
+    width: 100%;
+    max-width: 760px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 28px;
+    background: #fff;
+    border: 1px solid var(--color-border-default);
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+    animation: orderModalShow 0.22s ease;
+}
+
+@keyframes orderModalShow {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Header */
+
+.order-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 20px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--color-border-default);
+}
+
+.order-modal-header h2 {
+    margin: 0;
+    color: var(--color-text-dark);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+}
+
+.order-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    background: var(--color-bg-slate-100);
+    color: var(--color-text-slate-600);
+    font-size: 25px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.order-modal-close:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+/* Các khu vực thông tin */
+
+.order-modal-section {
+    margin-bottom: 22px;
+}
+
+.order-modal-section h3 {
+    margin: 0 0 13px;
+    color: var(--color-text-dark);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+/* Thông tin đơn hàng và nhận hàng */
+
+.order-modal-section:not(:has(.order-modal-product)) {
+    padding: 18px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 12px;
+    background: #fafbff;
+}
+
+.order-modal-section p {
+    margin: 9px 0;
+    color: var(--color-text-slate-600);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.order-modal-section p:last-child {
+    margin-bottom: 0;
+}
+
+.order-modal-section p strong {
+    color: var(--color-text-slate-800);
+    font-weight: 700;
+}
+
+/* Danh sách sản phẩm */
+
+.order-modal-product {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--color-border-default);
+}
+
+.order-modal-product:first-of-type {
+    border-top: 1px solid var(--color-border-default);
+}
+
+.order-modal-product img {
+    width: 65px;
+    height: 85px;
+    flex-shrink: 0;
+    object-fit: contain;
+    padding: 4px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 9px;
+    background: #fff;
+}
+
+.order-modal-product-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.order-modal-product-info strong {
+    display: block;
+    color: var(--color-text-slate-800);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.order-modal-product-info p {
+    margin: 5px 0 0;
+    color: var(--color-text-slate-500);
+    font-size: 12px;
+}
+
+.order-modal-product > strong {
+    flex-shrink: 0;
+    color: var(--color-text-dark);
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* Tổng thanh toán */
+
+.order-modal-total {
+    padding: 18px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 12px;
+    background: #fafbff;
+    text-align: right;
+}
+
+.order-modal-total p {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 20px;
+    margin: 8px 0;
+    color: var(--color-text-slate-500);
+    font-size: 13px;
+}
+
+.order-modal-total p strong {
+    color: var(--color-text-slate-800);
+    font-weight: 700;
+}
+
+.order-modal-grand-total {
+    padding-top: 14px;
+    margin-top: 14px !important;
+    border-top: 1px dashed var(--color-border-default);
+    color: var(--color-text-dark) !important;
+    font-size: 15px !important;
+    font-weight: 800;
+}
+
+.order-modal-grand-total strong {
+    color: var(--color-primary) !important;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+/* Thanh cuộn */
+
+.order-modal-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.order-modal-content::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #cbd5e1;
+}
+
+.order-modal-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .order-modal {
+        padding: 10px;
+    }
+
+    .order-modal-content {
+        max-height: 92vh;
+        padding: 20px 16px;
+        border-radius: 14px;
+    }
+
+    .order-modal-header h2 {
+        font-size: 18px;
+    }
+
+    .order-modal-section:not(:has(.order-modal-product)) {
+        padding: 14px;
+    }
+
+    .order-modal-product {
+        gap: 10px;
+    }
+
+    .order-modal-product img {
+        width: 52px;
+        height: 70px;
+    }
+
+    .order-modal-product-info strong {
+        font-size: 12px;
+    }
+
+    .order-modal-product > strong {
+        font-size: 11px;
+    }
+
+    .order-modal-total {
+        padding: 14px;
+    }
+
+    .order-modal-grand-total strong {
+        font-size: 17px;
+    }
+}

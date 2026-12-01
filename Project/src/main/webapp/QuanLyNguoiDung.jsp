@@ -14,68 +14,30 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
           rel="stylesheet">
     <link rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"/>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/QuanLyNguoiDung.css">
+
 </head>
 
 <body class="site-body">
-<jsp:include page="/common/header.jsp"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <main class="admin-page-container">
     <div class="admin-layout-grid">
 
-        <aside class="admin-sidebar">
-            <div class="admin-brand-badge-card">
-                <div class="admin-shield-icon-box">
-                    <span class="material-symbols-outlined">shield_person</span>
-                </div>
-                <div class="admin-badge-meta">
-                    <span class="admin-badge-title">MangaVault Admin</span>
-                    <span class="admin-badge-subtitle">Collector Exchange Portal</span>
-                </div>
-            </div>
-
-            <div class="admin-nav-card">
-                <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">dashboard</span>
-                        <span>Dashboard Thống kê</span>
-                    </a></li>
-                    <li><a href="${ctx}/admin/categories" class="admin-nav-item">
-                        <span class="material-symbols-outlined">category</span>
-                        <span>Quản lý Danh mục</span>
-                    </a></li>
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">menu_book</span>
-                        <span>Master Catalog</span>
-                    </a></li>
-                    <li><a href="${ctx}/admin/orderManager" class="admin-nav-item">
-                        <span class="material-symbols-outlined">local_shipping</span>
-                        <span>Quản lý Đơn hàng</span>
-                    </a></li>
-                    <li><a href="${ctx}/admin/userManager" class="admin-nav-item active">
-                        <span class="material-symbols-outlined">group</span>
-                        <span>Quản lý Người dùng</span>
-                    </a></li>
-                </ul>
-            </div>
-
-            <div class="admin-secondary-nav-card">
-                <ul class="admin-nav-list">
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">verified</span>
-                        <span>Báo cáo kiểm toán</span>
-                    </a></li>
-                    <li><a href="#" class="admin-nav-item">
-                        <span class="material-symbols-outlined">settings</span>
-                        <span>Cài đặt hệ thống</span>
-                    </a></li>
-                </ul>
-            </div>
-        </aside>
+        <%
+            request.setAttribute("activePage", "adminUsers");
+        %>
+        <jsp:include page="/common/admin_sidebar.jsp"/>
 
         <section class="admin-main-content">
-
+            <div class="admin-page-header">
+                <div class="admin-header-titles">
+                    <h1 class="admin-page-title">Quản lý người dùng</h1>
+                    <p class="admin-page-subtitle">
+                        Quản lý tất cả người dùng của hệ thống.
+                    </p>
+                </div>
+            </div>
             <!-- Thông báo kết quả thao tác -->
             <c:if test="${not empty flashMessage}">
                 <div class="admin-flash ${flashType eq 'success' ? 'is-success' : 'is-error'}" role="alert">
