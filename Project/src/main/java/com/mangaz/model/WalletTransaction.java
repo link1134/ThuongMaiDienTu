@@ -7,7 +7,8 @@ public class WalletTransaction {
 
     private int transactionId;
     private int walletId;
-    private int orderId;
+    private Integer orderId;
+    private Integer auctionId;
     private Integer cancellationRequestId;
 
     private String transactionType;
@@ -38,11 +39,11 @@ public class WalletTransaction {
         this.walletId = walletId;
     }
 
-    public int getOrderId() {
+    public Integer getOrderId() {
         return orderId;
     }
 
-    public void setOrderId(int orderId) {
+    public void setOrderId(Integer orderId) {
         this.orderId = orderId;
     }
 
@@ -100,5 +101,14 @@ public class WalletTransaction {
 
     public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
+    }
+
+
+    public Integer getAuctionId() {
+        return auctionId;
+    }
+
+    public void setAuctionId(Integer auctionId) {
+        this.auctionId = auctionId;
     }
 }

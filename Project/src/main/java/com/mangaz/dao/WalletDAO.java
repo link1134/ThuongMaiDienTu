@@ -206,6 +206,7 @@ public class WalletDAO {
             wt.TransactionId,
             wt.WalletId,
             wt.OrderId,
+            wt.AuctionId,
             wt.CancellationRequestId,
             wt.TransactionType,
             wt.Amount,
@@ -235,8 +236,11 @@ public class WalletDAO {
                     transaction.setWalletId(
                             rs.getInt("WalletId"));
 
-                    transaction.setOrderId(
-                            rs.getInt("OrderId"));
+                    int orderId = rs.getInt("OrderId");
+                    transaction.setOrderId(rs.wasNull() ? null : orderId);
+
+                    int auctionId = rs.getInt("AuctionId");
+                    transaction.setAuctionId(rs.wasNull() ? null : auctionId);
 
                     int cancellationRequestId =
                             rs.getInt("CancellationRequestId");

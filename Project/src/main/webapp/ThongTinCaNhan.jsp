@@ -517,7 +517,17 @@
                                             </td>
 
                                             <td style="padding: 12px;">
-                                                #${transaction.orderId}
+                                                <c:choose>
+                                                    <c:when test="${not empty transaction.orderId and transaction.orderId > 0}">
+                                                        #${transaction.orderId}
+                                                    </c:when>
+                                                    <c:when test="${not empty transaction.auctionId and transaction.auctionId > 0}">
+                                                        Đấu giá #${transaction.auctionId}
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <c:out value="${transaction.description}" default="—"/>
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </td>
 
                                             <td style="
